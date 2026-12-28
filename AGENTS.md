@@ -39,7 +39,7 @@
   - `get_architecture` — обзор проекта;
   - `query_graph` — сложные Cypher-запросы;
   - `check_index_coverage` — проверить покрытие/пробелы индекса.
-- Проект в графе — `orcabulary` (root: `/mnt/c/Users/kaznachey/Desktop/develop/orcabulary`).
+- Проект в графе — `mnt-c-Users-kaznachey-Desktop-develop-orcabulary` (root: `/mnt/c/Users/kaznachey/Desktop/develop/orcabulary`; в инструменты можно передавать и абсолютный путь).
 - После добавления/изменения кода — проверять статус индекса и обновлять при необходимости.
 - Fallback на grep/glob — только для литералов, конфигов, не-кода или если граф дал недостаточно.
 

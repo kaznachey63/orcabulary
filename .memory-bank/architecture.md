@@ -2,7 +2,7 @@
 
 Живая карта модулей, паттернов и принятых решений.
 Обновляется по мере появления кода. Источник структурных фактов — граф `codebase-memory-mcp`
-(проект `orcabulary`, root `/mnt/c/Users/kaznachey/Desktop/develop/orcabulary`).
+(проект `mnt-c-Users-kaznachey-Desktop-develop-orcabulary`, root `/mnt/c/Users/kaznachey/Desktop/develop/orcabulary`).
 
 ## 1. Текущее состояние
 
