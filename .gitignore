@@ -1,0 +1,17 @@
+# Справочные материалы из другого проекта
+extra/
+
+# Зависимости и сборка
+node_modules/
+.expo/
+dist/
+web-build/
+*.log
+.env
+.env.keys
+
+# ОС / редакторы
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
