@@ -1,0 +1,39 @@
+import { StyleSheet, View } from 'react-native';
+
+import { MAX_DIFFICULT_SLOTS } from '../domain/types';
+import { colors, radius, spacing } from '../theme';
+
+interface ProgressSegmentsProps {
+  filled: number;
+}
+
+export function ProgressSegments({ filled }: ProgressSegmentsProps) {
+  return (
+    <View style={styles.row} testID="progress-segments">
+      {Array.from({ length: MAX_DIFFICULT_SLOTS }, (_, index) => (
+        <View
+          key={index}
+          testID={`progress-segment-${index}`}
+          style={[styles.segment, index < filled && styles.segmentFilled]}
+        />
+      ))}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.sm,
+  },
+  segment: {
+    flex: 1,
+    height: 6,
+    borderRadius: radius.segment,
+    backgroundColor: colors.segment,
+  },
+  segmentFilled: {
+    backgroundColor: colors.pink,
+  },
+});

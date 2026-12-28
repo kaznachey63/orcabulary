@@ -4,17 +4,40 @@ extra/
 # Локальный артефакт графа codebase-memory-mcp (не коммитим, индекс живёт в MCP)
 .codebase-memory/
 
-# Зависимости и сборка
+# Зависимости
 node_modules/
+
+# Expo
 .expo/
 dist/
 web-build/
-*.log
-.env
-.env.keys
+expo-env.d.ts
+.metro-health-check*
 
-# ОС / редакторы
+# Native
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.pem
+/ios
+/android
+
+# Логи / OS / редакторы
+*.log
+npm-debug.*
+yarn-debug.*
+yarn-error.*
 .DS_Store
 Thumbs.db
 .idea/
 .vscode/
+*.tsbuildinfo
+
+# env
+.env
+.env.keys
+.env*.local

@@ -1,0 +1,349 @@
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { ProgressSegments } from '../components/ProgressSegments';
+import { applyAnswer, filledSegments, pickNextWord } from '../domain/learning';
+import type { Answer, WordRecord } from '../domain/types';
+import type { LearningRepository } from '../storage/types';
+import { colors, radius, spacing } from '../theme';
+
+interface StudyScreenProps {
+  repository: LearningRepository;
+  onExit: () => void;
+}
+
+export function StudyScreen({ repository, onExit }: StudyScreenProps) {
+  const { t } = useTranslation();
+
+  const [words, setWords] = useState<WordRecord[] | null>(null);
+  const [difficultIds, setDifficultIds] = useState<number[]>([]);
+  const [currentWord, setCurrentWord] = useState<WordRecord | undefined>(undefined);
+  const [revealed, setRevealed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function load(): Promise<void> {
+      try {
+        const [loadedWords, loadedDifficultIds] = await Promise.all([
+          repository.getWords(),
+          repository.getDifficultWordIds(),
+        ]);
+        if (cancelled) return;
+        setWords(loadedWords);
+        setDifficultIds(loadedDifficultIds);
+        setCurrentWord(pickNextWord(loadedWords, 0));
+      } catch (error) {
+        console.error('[StudyScreen] load failed', error);
+        if (!cancelled) setFailed(true);
+      }
+    }
+
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [repository]);
+
+  async function handleAnswer(answer: Answer): Promise<void> {
+    if (!currentWord || !words || busy) return;
+    setBusy(true);
+
+    const result = applyAnswer({
+      words,
+      difficultIds,
+      currentWordId: currentWord.id,
+      answer,
+    });
+
+    try {
+      if (answer === 'remember') {
+        await repository.markLearned(currentWord.id);
+      } else {
+        await repository.addDifficultWord(currentWord.id);
+      }
+    } catch (error) {
+      console.error('[StudyScreen] persist answer failed', error);
+    }
+
+    setWords(result.words);
+    setDifficultIds(result.difficultIds);
+    setCurrentWord(result.nextWord);
+    setRevealed(false);
+    setBusy(false);
+
+    if (result.reachedThreshold) {
+      Alert.alert(t('study.enhancedTitle'), t('study.enhancedMessage'), [
+        { text: t('study.ok') },
+      ]);
+    }
+  }
+
+  if (failed) {
+    return (
+      <View style={styles.centered}>
+        <Text style={styles.doneText}>{t('error.load')}</Text>
+        <Pressable onPress={onExit} style={styles.secondaryButton}>
+          <Text style={styles.secondaryButtonText}>{t('study.backHome')}</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  if (words === null) {
+    return (
+      <View style={styles.centered}>
+        <Text style={styles.mutedText}>{t('loading')}</Text>
+      </View>
+    );
+  }
+
+  if (!currentWord) {
+    return (
+      <View style={styles.centered}>
+        <Text style={styles.doneText}>{t('study.allDone')}</Text>
+        <Pressable
+          testID="back-home-button"
+          onPress={onExit}
+          style={styles.secondaryButton}
+        >
+          <Text style={styles.secondaryButtonText}>{t('study.backHome')}</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  const partOfSpeech = t(`partOfSpeech.${currentWord.partOfSpeech}`);
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.segments}>
+        <ProgressSegments filled={filledSegments(difficultIds.length)} />
+      </View>
+
+      <View style={styles.card}>
+        {!revealed ? (
+          <View style={styles.faceCenter}>
+            <Text style={styles.russianWord} testID="card-russian">
+              {currentWord.russian}
+            </Text>
+            <Text style={styles.partOfSpeech}>{partOfSpeech}</Text>
+          </View>
+        ) : (
+          <>
+            <View style={styles.revealedTop}>
+              <Text style={styles.englishWord} testID="card-english">
+                {currentWord.english}
+              </Text>
+              <Text style={styles.transcription} testID="card-transcription">
+                {currentWord.transcription}
+              </Text>
+            </View>
+
+            <View style={styles.revealedMiddle}>
+              <Pressable
+                testID="audio-button"
+                accessibilityRole="button"
+                accessibilityLabel={t('study.audio')}
+                onPress={() => {
+                  // Заглушка: аудио на нулевом этапе не воспроизводится.
+                }}
+                style={({ pressed }) => [
+                  styles.audioButton,
+                  pressed && styles.audioButtonPressed,
+                ]}
+              >
+                <Text style={styles.audioIcon}>🔊</Text>
+              </Pressable>
+            </View>
+
+            <View style={styles.revealedBottom}>
+              <Text style={styles.russianWord}>{currentWord.russian}</Text>
+              <Text style={styles.partOfSpeech}>{partOfSpeech}</Text>
+            </View>
+          </>
+        )}
+
+        <View style={styles.actions}>
+          {!revealed ? (
+            <Pressable
+              testID="show-button"
+              accessibilityRole="button"
+              onPress={() => setRevealed(true)}
+              style={({ pressed }) => [styles.grayButton, pressed && styles.grayButtonPressed]}
+            >
+              <Text style={styles.grayButtonText}>{t('study.show')}</Text>
+            </Pressable>
+          ) : (
+            <View style={styles.answersRow}>
+              <Pressable
+                testID="remember-button"
+                accessibilityRole="button"
+                disabled={busy}
+                onPress={() => void handleAnswer('remember')}
+                style={({ pressed }) => [
+                  styles.answerButton,
+                  (pressed || busy) && styles.grayButtonPressed,
+                ]}
+              >
+                <Text style={styles.grayButtonText}>{t('study.remember')}</Text>
+              </Pressable>
+              <Pressable
+                testID="forget-button"
+                accessibilityRole="button"
+                disabled={busy}
+                onPress={() => void handleAnswer('forget')}
+                style={({ pressed }) => [
+                  styles.answerButton,
+                  (pressed || busy) && styles.grayButtonPressed,
+                ]}
+              >
+                <Text style={styles.grayButtonText}>{t('study.forget')}</Text>
+              </Pressable>
+            </View>
+          )}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    paddingTop: spacing.sm,
+  },
+  centered: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
+  },
+  segments: {
+    marginBottom: spacing.sm,
+  },
+  card: {
+    flex: 1,
+    marginHorizontal: spacing.sm,
+    marginBottom: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.lg,
+    borderRadius: radius.card,
+    backgroundColor: colors.card,
+  },
+  faceCenter: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  revealedTop: {
+    alignItems: 'center',
+    paddingTop: spacing.sm,
+  },
+  revealedMiddle: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  revealedBottom: {
+    alignItems: 'center',
+    marginBottom: spacing.lg,
+  },
+  russianWord: {
+    fontSize: 34,
+    fontWeight: '600',
+    color: colors.text,
+    textAlign: 'center',
+  },
+  englishWord: {
+    fontSize: 34,
+    fontWeight: '600',
+    color: colors.text,
+    textAlign: 'center',
+  },
+  transcription: {
+    marginTop: spacing.xs,
+    fontSize: 22,
+    color: colors.text,
+    textAlign: 'center',
+  },
+  partOfSpeech: {
+    marginTop: spacing.xs,
+    fontSize: 18,
+    color: colors.textMuted,
+    textAlign: 'center',
+  },
+  audioButton: {
+    width: 104,
+    height: 104,
+    borderRadius: radius.circle,
+    backgroundColor: colors.pink,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  audioButtonPressed: {
+    backgroundColor: colors.pinkPressed,
+  },
+  audioIcon: {
+    fontSize: 44,
+  },
+  actions: {
+    marginTop: 'auto',
+  },
+  answersRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  grayButton: {
+    height: 56,
+    borderRadius: radius.button,
+    backgroundColor: colors.button,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+  },
+  answerButton: {
+    flex: 1,
+    height: 56,
+    borderRadius: radius.button,
+    backgroundColor: colors.button,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.sm,
+  },
+  grayButtonPressed: {
+    backgroundColor: colors.buttonPressed,
+  },
+  grayButtonText: {
+    fontSize: 17,
+    fontWeight: '500',
+    color: colors.buttonText,
+    textAlign: 'center',
+  },
+  mutedText: {
+    fontSize: 16,
+    color: colors.textMuted,
+  },
+  doneText: {
+    fontSize: 22,
+    fontWeight: '600',
+    color: colors.text,
+    textAlign: 'center',
+    marginBottom: spacing.lg,
+  },
+  secondaryButton: {
+    marginTop: spacing.lg,
+    paddingVertical: 14,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.button,
+    backgroundColor: colors.pink,
+  },
+  secondaryButtonText: {
+    color: colors.white,
+    fontSize: 17,
+    fontWeight: '600',
+  },
+});
