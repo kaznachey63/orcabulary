@@ -50,10 +50,12 @@
 
 ## Хранение данных (принципы)
 
-- **Контент отдельно от прогресса:** `words` (id, position, english, transcription, russian, part_of_speech) —
+- **Контент отдельно от прогресса:** `words` (id, key, position, english, transcription, russian, part_of_speech) —
   словарь, доливается при запуске; `word_progress` (word_id, status, difficult_at, learned_at, updated_at) —
   состояние обучения пользователя.
-- **Стабильные строковые id** слов: `en:<english>` для встроенного словаря, UUID — для будущих пользовательских слов.
+- **UUID везде как id** (`words.id`, `word_progress.word_id`, `review_events.id`/`word_id`). У словаря есть ещё
+  человекочитаемый `key` (`en:<english>`, UNIQUE) — по нему обновляется контент, id при этом не меняется.
+  Встроенный словарь хранит UUID явно; события и будущие пользовательские слова — `expo-crypto` `randomUUID()`.
 - **Статусы слова:** `new` → `learned` («Помню») или `difficult` («Не помню», ждёт усиленной репетиции).
   В основном потоке показываются только `new`; `difficult` в обычный поток не возвращаются.
 - **Журнал ответов:** `review_events` (id, word_id, answer, created_at) — только на добавление, для будущих SRS/статистики.

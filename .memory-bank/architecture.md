@@ -34,7 +34,7 @@
 - `src/storage/migrations.ts` — миграции схемы (`PRAGMA user_version`).
 - `src/storage/sqliteRepository.ts` — реализация на `expo-sqlite` (таблицы `words`, `word_progress`, `review_events`).
 - `src/storage/memoryRepository.ts` — in-memory реализация для тестов.
-- `src/data/dictionary.ts` — встроенный словарь ~100 английских слов (id вида `en:<english>`).
+- `src/data/dictionary.ts` — встроенный словарь ~100 английских слов (id — UUID, key вида `en:<english>`).
 - `src/i18n/index.ts`, `src/i18n/locales/ru.json` — i18n (`i18next` + `react-i18next`, локаль `ru`).
 - `src/theme.ts` — цвета, отступы, радиусы.
 
@@ -50,7 +50,7 @@
 - i18n с самого начала: все строки интерфейса через слой переводов; первый язык — русский.
 - Аудио на нулевом этапе — только нерабочая кнопка-заглушка.
 - Встроенный словарь 100 английских слов (слово, транскрипция, перевод, часть речи).
-- Хранение: контент (`words`) отделён от прогресса (`word_progress`); «Не помню» — статус `difficult` в `word_progress` (не отдельная таблица); журнал ответов — `review_events`. Строковые id слов (`en:<english>`), миграции с `PRAGMA user_version`.
+- Хранение: контент (`words`) отделён от прогресса (`word_progress`); «Не помню» — статус `difficult` в `word_progress` (не отдельная таблица); журнал ответов — `review_events`. UUID везде как id + `words.key` (`en:<english>`, UNIQUE) для обновления контента, миграции с `PRAGMA user_version`. `expo-crypto` — для `randomUUID()`.
 - Сессия идёт по порядку словаря среди слов со статусом `new`; `learned` и `difficult` в основном потоке не показываются.
 - Кнопка «←» на лицевой стороне карточки слева от «Показать» — возврат на главный экран.
 - Аудио: выбран вариант TTS на устройстве (`expo-speech`), подключение — следующим шагом.

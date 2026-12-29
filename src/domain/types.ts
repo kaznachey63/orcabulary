@@ -8,9 +8,14 @@ export type PartOfSpeech =
   | 'conjunction'
   | 'interjection';
 
-/** Контент слова из словаря. `id` — стабильный строковый ключ (например, `en:obligation`). */
+/**
+ * Контент слова из словаря.
+ * `id` — UUID (стабильный идентификатор для связей и синхронизации).
+ * `key` — естественный ключ для обновления словаря (например, `en:obligation`); у пользовательских слов может быть null.
+ */
 export interface DictionaryEntry {
   id: string;
+  key: string | null;
   english: string;
   transcription: string;
   russian: string;

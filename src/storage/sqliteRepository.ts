@@ -1,3 +1,4 @@
+import { randomUUID } from 'expo-crypto';
 import * as SQLite from 'expo-sqlite';
 
 import { dictionary } from '../data/dictionary';
@@ -9,6 +10,7 @@ const DB_NAME = 'orcabulary.db';
 
 interface WordRow {
   id: string;
+  key: string | null;
   english: string;
   transcription: string;
   russian: string;
@@ -26,10 +28,6 @@ interface EventRow {
   word_id: string;
   answer: string;
   created_at: number;
-}
-
-function createEventId(): string {
-  return `evt:${Date.now()}:${Math.random().toString(36).slice(2, 10)}`;
 }
 
 export function createSqliteRepository(): LearningRepository {
@@ -53,9 +51,9 @@ export function createSqliteRepository(): LearningRepository {
       await database.withTransactionAsync(async () => {
         for (const [index, entry] of dictionary.entries()) {
           await database.runAsync(
-            `INSERT INTO words (id, position, english, transcription, russian, part_of_speech)
-             VALUES (?, ?, ?, ?, ?, ?)
-             ON CONFLICT(id) DO UPDATE SET
+            `INSERT INTO words (id, key, position, english, transcription, russian, part_of_speech)
+             VALUES (?, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT(key) DO UPDATE SET
                position = excluded.position,
                english = excluded.english,
                transcription = excluded.transcription,
@@ -63,6 +61,7 @@ export function createSqliteRepository(): LearningRepository {
                part_of_speech = excluded.part_of_speech`,
             [
               entry.id,
+              entry.key,
               index,
               entry.english,
               entry.transcription,
@@ -77,7 +76,7 @@ export function createSqliteRepository(): LearningRepository {
     async getWords(): Promise<WordRecord[]> {
       const database = await getDb();
       const rows = await database.getAllAsync<WordRow>(
-        `SELECT w.id, w.english, w.transcription, w.russian, w.part_of_speech,
+        `SELECT w.id, w.key, w.english, w.transcription, w.russian, w.part_of_speech,
                 COALESCE(p.status, 'new') AS status,
                 p.difficult_at AS difficult_at
          FROM words w
@@ -86,6 +85,7 @@ export function createSqliteRepository(): LearningRepository {
       );
       return rows.map((row) => ({
         id: row.id,
+        key: row.key,
         english: row.english,
         transcription: row.transcription,
         russian: row.russian,
@@ -139,7 +139,7 @@ export function createSqliteRepository(): LearningRepository {
         await database.runAsync(
           `INSERT INTO review_events (id, word_id, answer, created_at)
            VALUES (?, ?, ?, ?)`,
-          [createEventId(), wordId, answer, now],
+          [randomUUID(), wordId, answer, now],
         );
       });
     },

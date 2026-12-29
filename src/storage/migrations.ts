@@ -24,6 +24,7 @@ export const migrations: Migration[] = [
 
         CREATE TABLE words (
           id TEXT PRIMARY KEY NOT NULL,
+          key TEXT UNIQUE,
           position INTEGER NOT NULL,
           english TEXT NOT NULL,
           transcription TEXT NOT NULL,
@@ -64,6 +65,24 @@ export async function runMigrations(db: SQLiteDatabase): Promise<number> {
     'PRAGMA user_version',
   );
   let current = row?.user_version ?? 0;
+
+  // Dev-страховка: ранняя ревизия миграции v1 создавала words без колонки key.
+  // Если такая база осталась на устройстве — пересоздаём её с нуля.
+  if (current >= 1) {
+    const columns = await db.getAllAsync<{ name: string }>(
+      'PRAGMA table_info(words)',
+    );
+    const hasKey = columns.some((column) => column.name === 'key');
+    if (columns.length > 0 && !hasKey) {
+      await db.execAsync(`
+        DROP TABLE IF EXISTS review_events;
+        DROP TABLE IF EXISTS word_progress;
+        DROP TABLE IF EXISTS words;
+        PRAGMA user_version = 0;
+      `);
+      current = 0;
+    }
+  }
 
   for (const migration of migrations) {
     if (migration.version <= current) continue;

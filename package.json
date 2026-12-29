@@ -4,6 +4,7 @@
   "main": "index.ts",
   "dependencies": {
     "expo": "~58.1.5",
+    "expo-crypto": "~58.0.9",
     "expo-sqlite": "~58.0.20",
     "expo-status-bar": "~58.0.6",
     "i18next": "^27.2.17",
@@ -17,12 +18,13 @@
     "typescript": "~6.0.3"
   },
   "scripts": {
-    "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
-    "web": "expo start --web",
+    "start2": "node node_modules\\expo\\bin\\cli start",
+    "start": "npx expo start",
+    "android": "npx expo start --android",
+    "ios": "npx expo start --ios",
+    "web": "npx expo start --web",
     "typecheck": "tsc --noEmit",
-    "test": "bun test"
+    "test": "npx bun test"
   },
   "private": true
 }

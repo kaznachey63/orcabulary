@@ -12,7 +12,7 @@
 
 - Expo SDK 58 + React Native 0.88 + TypeScript 6 (strict, noUncheckedIndexedAccess, verbatimModuleSyntax).
 - i18n: `i18next` + `react-i18next`, локаль `ru` (`src/i18n/locales/ru.json`).
-- Встроенный словарь 100 английских слов (`src/data/dictionary.ts`), id вида `en:<english>`.
+- Встроенный словарь 100 английских слов (`src/data/dictionary.ts`): id — UUID, `key` — `en:<english>` (UNIQUE, для upsert контента). `expo-crypto` — генерация UUID для событий.
 - Хранилище SQLite: миграции (`src/storage/migrations.ts`, `PRAGMA user_version`), таблицы `words` (контент), `word_progress` (статусы `new`/`difficult`/`learned` + даты), `review_events` (журнал ответов). `memoryRepository` — для тестов.
 - Логика: обычный поток берёт только `new`; «Помню» → `learned`, «Не помню» → `difficult` (в обычный поток не возвращается); на 5-м «Не помню» — алерт «Усиленная репетиция».
 - UI: карточка, кнопка «←» слева от «Показать», отступы на раскрытой карточке сжаты к центру.

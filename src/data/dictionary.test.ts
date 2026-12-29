@@ -10,14 +10,20 @@ describe('dictionary', () => {
     expect(dictionary).toHaveLength(100);
   });
 
-  test('id — стабильные строковые ключи вида en:<english>', () => {
+  test('id — UUID, key — естественный ключ en:<english>', () => {
+    const uuidPattern =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
     for (const entry of dictionary) {
-      expect(entry.id).toBe(`en:${entry.english}`);
+      expect(entry.id).toMatch(uuidPattern);
+      expect(entry.key).toBe(`en:${entry.english}`);
     }
   });
 
-  test('id и английские слова уникальны', () => {
+  test('id, key и английские слова уникальны', () => {
     expect(new Set(dictionary.map((entry) => entry.id)).size).toBe(
+      dictionary.length,
+    );
+    expect(new Set(dictionary.map((entry) => entry.key)).size).toBe(
       dictionary.length,
     );
     expect(new Set(dictionary.map((entry) => entry.english)).size).toBe(
