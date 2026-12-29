@@ -1,26 +1,35 @@
 import * as SQLite from 'expo-sqlite';
 
 import { dictionary } from '../data/dictionary';
-import type { PartOfSpeech, WordRecord } from '../domain/types';
+import type { Answer, PartOfSpeech, ReviewEvent, WordRecord } from '../domain/types';
 import type { LearningRepository } from './types';
+import { runMigrations } from './migrations';
 
 const DB_NAME = 'orcabulary.db';
 
 interface WordRow {
-  id: number;
+  id: string;
   english: string;
   transcription: string;
   russian: string;
   part_of_speech: string;
-  learned: number;
-}
-
-interface CountRow {
-  count: number;
+  status: string;
+  difficult_at: number | null;
 }
 
 interface IdRow {
-  word_id: number;
+  word_id: string;
+}
+
+interface EventRow {
+  id: string;
+  word_id: string;
+  answer: string;
+  created_at: number;
+}
+
+function createEventId(): string {
+  return `evt:${Date.now()}:${Math.random().toString(36).slice(2, 10)}`;
 }
 
 export function createSqliteRepository(): LearningRepository {
@@ -36,34 +45,25 @@ export function createSqliteRepository(): LearningRepository {
   return {
     async init(): Promise<void> {
       const database = await getDb();
-      await database.execAsync(`
-        PRAGMA journal_mode = WAL;
-        CREATE TABLE IF NOT EXISTS words (
-          id INTEGER PRIMARY KEY NOT NULL,
-          english TEXT NOT NULL,
-          transcription TEXT NOT NULL,
-          russian TEXT NOT NULL,
-          part_of_speech TEXT NOT NULL,
-          learned INTEGER NOT NULL DEFAULT 0
-        );
-        CREATE TABLE IF NOT EXISTS difficult_words (
-          id INTEGER PRIMARY KEY AUTOINCREMENT,
-          word_id INTEGER NOT NULL UNIQUE
-        );
-      `);
+      await database.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
 
+      await runMigrations(database);
+
+      // Контент словаря доливаем/обновляем, прогресс пользователя не трогаем.
       await database.withTransactionAsync(async () => {
-        for (const entry of dictionary) {
+        for (const [index, entry] of dictionary.entries()) {
           await database.runAsync(
-            `INSERT INTO words (id, english, transcription, russian, part_of_speech)
-             VALUES (?, ?, ?, ?, ?)
+            `INSERT INTO words (id, position, english, transcription, russian, part_of_speech)
+             VALUES (?, ?, ?, ?, ?, ?)
              ON CONFLICT(id) DO UPDATE SET
+               position = excluded.position,
                english = excluded.english,
                transcription = excluded.transcription,
                russian = excluded.russian,
                part_of_speech = excluded.part_of_speech`,
             [
               entry.id,
+              index,
               entry.english,
               entry.transcription,
               entry.russian,
@@ -77,8 +77,12 @@ export function createSqliteRepository(): LearningRepository {
     async getWords(): Promise<WordRecord[]> {
       const database = await getDb();
       const rows = await database.getAllAsync<WordRow>(
-        `SELECT id, english, transcription, russian, part_of_speech, learned
-         FROM words ORDER BY id ASC`,
+        `SELECT w.id, w.english, w.transcription, w.russian, w.part_of_speech,
+                COALESCE(p.status, 'new') AS status,
+                p.difficult_at AS difficult_at
+         FROM words w
+         LEFT JOIN word_progress p ON p.word_id = w.id
+         ORDER BY w.position ASC`,
       );
       return rows.map((row) => ({
         id: row.id,
@@ -86,33 +90,73 @@ export function createSqliteRepository(): LearningRepository {
         transcription: row.transcription,
         russian: row.russian,
         partOfSpeech: row.part_of_speech as PartOfSpeech,
-        learned: row.learned === 1,
+        status: row.status as WordRecord['status'],
+        difficultAt: row.difficult_at,
       }));
     },
 
-    async getDifficultWordIds(): Promise<number[]> {
+    async getDifficultWordIds(): Promise<string[]> {
       const database = await getDb();
       const rows = await database.getAllAsync<IdRow>(
-        'SELECT word_id FROM difficult_words ORDER BY id ASC',
+        `SELECT word_id FROM word_progress
+         WHERE status = 'difficult'
+         ORDER BY difficult_at ASC, word_id ASC`,
       );
       return rows.map((row) => row.word_id);
     },
 
-    async markLearned(wordId: number): Promise<void> {
+    async recordAnswer(wordId: string, answer: Answer): Promise<void> {
       const database = await getDb();
-      await database.runAsync('UPDATE words SET learned = 1 WHERE id = ?', [wordId]);
+      const now = Date.now();
+
+      await database.withTransactionAsync(async () => {
+        if (answer === 'remember') {
+          await database.runAsync(
+            `INSERT INTO word_progress (word_id, status, difficult_at, learned_at, updated_at)
+             VALUES (?, 'learned', NULL, ?, ?)
+             ON CONFLICT(word_id) DO UPDATE SET
+               status = 'learned',
+               difficult_at = NULL,
+               learned_at = excluded.learned_at,
+               updated_at = excluded.updated_at`,
+            [wordId, now, now],
+          );
+        } else {
+          await database.runAsync(
+            `INSERT INTO word_progress (word_id, status, difficult_at, learned_at, updated_at)
+             VALUES (?, 'difficult', ?, NULL, ?)
+             ON CONFLICT(word_id) DO UPDATE SET
+               status = 'difficult',
+               difficult_at = CASE
+                 WHEN word_progress.status = 'difficult' THEN word_progress.difficult_at
+                 ELSE excluded.difficult_at
+               END,
+               updated_at = excluded.updated_at`,
+            [wordId, now, now],
+          );
+        }
+
+        await database.runAsync(
+          `INSERT INTO review_events (id, word_id, answer, created_at)
+           VALUES (?, ?, ?, ?)`,
+          [createEventId(), wordId, answer, now],
+        );
+      });
     },
 
-    async addDifficultWord(wordId: number): Promise<number> {
+    async getReviewEvents(): Promise<ReviewEvent[]> {
       const database = await getDb();
-      await database.runAsync(
-        'INSERT OR IGNORE INTO difficult_words (word_id) VALUES (?)',
-        [wordId],
+      const rows = await database.getAllAsync<EventRow>(
+        `SELECT id, word_id, answer, created_at
+         FROM review_events
+         ORDER BY created_at ASC, id ASC`,
       );
-      const row = await database.getFirstAsync<CountRow>(
-        'SELECT COUNT(*) AS count FROM difficult_words',
-      );
-      return row?.count ?? 0;
+      return rows.map((row) => ({
+        id: row.id,
+        wordId: row.word_id,
+        answer: row.answer as Answer,
+        createdAt: row.created_at,
+      }));
     },
   };
 }

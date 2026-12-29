@@ -1,0 +1,79 @@
+import type { SQLiteDatabase } from 'expo-sqlite';
+
+export interface Migration {
+  version: number;
+  up(db: SQLiteDatabase): Promise<void>;
+}
+
+/**
+ * Последовательные миграции схемы. Версия хранится в `PRAGMA user_version`.
+ * Каждая миграция выполняется один раз в транзакции.
+ * Историю не переписываем: новые изменения — только новыми миграциями.
+ */
+export const migrations: Migration[] = [
+  {
+    version: 1,
+    async up(db: SQLiteDatabase): Promise<void> {
+      // v0 — ранняя dev-схема нулевого этапа (words + difficult_words),
+      // данные прогресса не переносим: словарь заливается заново.
+      await db.execAsync(`
+        DROP TABLE IF EXISTS difficult_words;
+        DROP TABLE IF EXISTS words;
+        DROP TABLE IF EXISTS word_progress;
+        DROP TABLE IF EXISTS review_events;
+
+        CREATE TABLE words (
+          id TEXT PRIMARY KEY NOT NULL,
+          position INTEGER NOT NULL,
+          english TEXT NOT NULL,
+          transcription TEXT NOT NULL,
+          russian TEXT NOT NULL,
+          part_of_speech TEXT NOT NULL
+        );
+
+        CREATE TABLE word_progress (
+          word_id TEXT PRIMARY KEY NOT NULL REFERENCES words(id) ON DELETE CASCADE,
+          status TEXT NOT NULL CHECK (status IN ('new', 'difficult', 'learned')),
+          difficult_at INTEGER,
+          learned_at INTEGER,
+          updated_at INTEGER NOT NULL
+        );
+
+        CREATE INDEX idx_word_progress_status ON word_progress(status);
+
+        CREATE TABLE review_events (
+          id TEXT PRIMARY KEY NOT NULL,
+          word_id TEXT NOT NULL REFERENCES words(id),
+          answer TEXT NOT NULL CHECK (answer IN ('remember', 'forget')),
+          created_at INTEGER NOT NULL
+        );
+
+        CREATE INDEX idx_review_events_word ON review_events(word_id);
+      `);
+    },
+  },
+];
+
+export function getSchemaVersion(): number {
+  return migrations[migrations.length - 1]?.version ?? 0;
+}
+
+/** Доводит схему БД до последней версии. Возвращает итоговую версию. */
+export async function runMigrations(db: SQLiteDatabase): Promise<number> {
+  const row = await db.getFirstAsync<{ user_version: number }>(
+    'PRAGMA user_version',
+  );
+  let current = row?.user_version ?? 0;
+
+  for (const migration of migrations) {
+    if (migration.version <= current) continue;
+
+    await db.withTransactionAsync(async () => {
+      await migration.up(db);
+    });
+    await db.execAsync(`PRAGMA user_version = ${migration.version}`);
+    current = migration.version;
+  }
+
+  return current;
+}

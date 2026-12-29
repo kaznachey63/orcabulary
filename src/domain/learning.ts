@@ -2,16 +2,36 @@ import { MAX_DIFFICULT_SLOTS } from './types';
 import type { Answer, WordRecord } from './types';
 
 /**
- * Возвращает первое невыученное слово с id > afterId.
- * afterId = 0 — начало сессии (первое невыученное слово словаря).
+ * Возвращает первое новое («new») слово словаря после слова afterId.
+ * afterId = null — начало сессии (первое новое слово словаря).
+ * Слова «difficult» и «learned» в основном потоке не показываются.
  */
 export function pickNextWord(
   words: readonly WordRecord[],
-  afterId: number,
+  afterId: string | null,
 ): WordRecord | undefined {
+  const startIndex =
+    afterId === null
+      ? 0
+      : words.findIndex((word) => word.id === afterId) + 1;
+
+  for (let index = startIndex; index < words.length; index += 1) {
+    const word = words[index];
+    if (word && word.status === 'new') return word;
+  }
+  return undefined;
+}
+
+/** Возвращает слова, ожидающие усиленной репетиции, в порядке попадания. */
+export function difficultWords(words: readonly WordRecord[]): WordRecord[] {
   return words
-    .filter((word) => !word.learned && word.id > afterId)
-    .sort((a, b) => a.id - b.id)[0];
+    .filter((word) => word.status === 'difficult')
+    .sort((a, b) => (a.difficultAt ?? 0) - (b.difficultAt ?? 0));
+}
+
+/** Список id слов, ожидающих усиленной репетиции, в порядке попадания. */
+export function difficultWordIds(words: readonly WordRecord[]): string[] {
+  return difficultWords(words).map((word) => word.id);
 }
 
 /**
@@ -19,42 +39,29 @@ export function pickNextWord(
  */
 export function markWordLearned(
   words: readonly WordRecord[],
-  wordId: number,
+  wordId: string,
 ): WordRecord[] {
   return words.map((word) =>
-    word.id === wordId ? { ...word, learned: true } : word,
+    word.id === wordId
+      ? { ...word, status: 'learned', difficultAt: null }
+      : word,
   );
 }
 
-export interface DifficultUpdate {
-  ids: number[];
-  added: boolean;
-  reachedThreshold: boolean;
-}
-
 /**
- * Добавляет слово в список «Не помню».
- * reachedThreshold = true в момент, когда счётчик впервые достигает 5.
+ * Применяет ответ «Не помню»: слово уходит в очередь усиленной репетиции.
+ * Если слово уже в этой очереди, его позиция не меняется.
  */
-export function addDifficultWord(
-  difficultIds: readonly number[],
-  wordId: number,
-): DifficultUpdate {
-  if (difficultIds.includes(wordId)) {
-    return {
-      ids: [...difficultIds],
-      added: false,
-      reachedThreshold: false,
-    };
-  }
-
-  const ids = [...difficultIds, wordId];
-  return {
-    ids,
-    added: true,
-    reachedThreshold:
-      difficultIds.length < MAX_DIFFICULT_SLOTS && ids.length >= MAX_DIFFICULT_SLOTS,
-  };
+export function markWordDifficult(
+  words: readonly WordRecord[],
+  wordId: string,
+  now: number = Date.now(),
+): WordRecord[] {
+  return words.map((word) =>
+    word.id === wordId && word.status !== 'difficult'
+      ? { ...word, status: 'difficult', difficultAt: now }
+      : word,
+  );
 }
 
 /**
@@ -66,41 +73,38 @@ export function filledSegments(difficultCount: number): number {
 
 export interface ApplyAnswerResult {
   words: WordRecord[];
-  difficultIds: number[];
+  difficultIds: string[];
   reachedThreshold: boolean;
   nextWord: WordRecord | undefined;
 }
 
 /**
- * Чистая обработка ответа пользователя: обновляет слова, список сложных слов
+ * Чистая обработка ответа пользователя: обновляет состояние слова
  * и возвращает следующее слово сессии.
  */
 export function applyAnswer(params: {
   words: readonly WordRecord[];
-  difficultIds: readonly number[];
-  currentWordId: number;
+  currentWordId: string;
   answer: Answer;
+  now?: number;
 }): ApplyAnswerResult {
-  const { words, difficultIds, currentWordId, answer } = params;
+  const { words, currentWordId, answer, now = Date.now() } = params;
 
-  let updatedWords: WordRecord[] = [...words];
-  let updatedDifficultIds: number[] = [...difficultIds];
-  let reachedThreshold = false;
+  const difficultBefore = difficultWordIds(words);
 
-  if (answer === 'remember') {
-    updatedWords = markWordLearned(updatedWords, currentWordId);
-  } else {
-    const update = addDifficultWord(updatedDifficultIds, currentWordId);
-    updatedDifficultIds = update.ids;
-    reachedThreshold = update.reachedThreshold;
-  }
+  const updatedWords =
+    answer === 'remember'
+      ? markWordLearned(words, currentWordId)
+      : markWordDifficult(words, currentWordId, now);
 
-  const nextWord = pickNextWord(updatedWords, currentWordId);
+  const difficultAfter = difficultWordIds(updatedWords);
 
   return {
     words: updatedWords,
-    difficultIds: updatedDifficultIds,
-    reachedThreshold,
-    nextWord,
+    difficultIds: difficultAfter,
+    reachedThreshold:
+      difficultBefore.length < MAX_DIFFICULT_SLOTS &&
+      difficultAfter.length >= MAX_DIFFICULT_SLOTS,
+    nextWord: pickNextWord(updatedWords, currentWordId),
   };
 }

@@ -1,5 +1,5 @@
 import { dictionary } from '../data/dictionary';
-import type { WordRecord } from '../domain/types';
+import type { Answer, ReviewEvent, WordRecord } from '../domain/types';
 import type { LearningRepository } from './types';
 
 /**
@@ -8,11 +8,13 @@ import type { LearningRepository } from './types';
 export function createMemoryRepository(
   entries: readonly WordRecord[] = dictionary.map((entry) => ({
     ...entry,
-    learned: false,
+    status: 'new',
+    difficultAt: null,
   })),
 ): LearningRepository {
   let words: WordRecord[] = entries.map((entry) => ({ ...entry }));
-  const difficultIds: number[] = [];
+  const events: ReviewEvent[] = [];
+  let eventCounter = 0;
 
   return {
     async init(): Promise<void> {
@@ -23,21 +25,35 @@ export function createMemoryRepository(
       return words.map((word) => ({ ...word }));
     },
 
-    async getDifficultWordIds(): Promise<number[]> {
-      return [...difficultIds];
+    async getDifficultWordIds(): Promise<string[]> {
+      return words
+        .filter((word) => word.status === 'difficult')
+        .sort((a, b) => (a.difficultAt ?? 0) - (b.difficultAt ?? 0))
+        .map((word) => word.id);
     },
 
-    async markLearned(wordId: number): Promise<void> {
-      words = words.map((word) =>
-        word.id === wordId ? { ...word, learned: true } : word,
-      );
+    async recordAnswer(wordId: string, answer: Answer): Promise<void> {
+      const now = Date.now();
+      words = words.map((word) => {
+        if (word.id !== wordId) return word;
+        if (answer === 'remember') {
+          return { ...word, status: 'learned', difficultAt: null };
+        }
+        if (word.status === 'difficult') return word;
+        return { ...word, status: 'difficult', difficultAt: now };
+      });
+
+      eventCounter += 1;
+      events.push({
+        id: `mem-evt-${eventCounter}`,
+        wordId,
+        answer,
+        createdAt: now,
+      });
     },
 
-    async addDifficultWord(wordId: number): Promise<number> {
-      if (!difficultIds.includes(wordId)) {
-        difficultIds.push(wordId);
-      }
-      return difficultIds.length;
+    async getReviewEvents(): Promise<ReviewEvent[]> {
+      return events.map((event) => ({ ...event }));
     },
   };
 }

@@ -28,12 +28,13 @@
 - `src/screens/HomeScreen.tsx` — главный экран: одна розовая кнопка «Начать изучать».
 - `src/screens/StudyScreen.tsx` — учебный поток: сегменты, карточка, «Показать», «Помню»/«Не помню», алерт на 5 словах.
 - `src/components/ProgressSegments.tsx` — 5 сегментов-индикаторов.
-- `src/domain/types.ts` — типы (`PartOfSpeech`, `DictionaryEntry`, `WordRecord`, `Answer`) и константа `MAX_DIFFICULT_SLOTS = 5`.
-- `src/domain/learning.ts` — чистая логика: `pickNextWord`, `markWordLearned`, `addDifficultWord`, `filledSegments`, `applyAnswer`.
-- `src/storage/types.ts` — интерфейс `LearningRepository`.
-- `src/storage/sqliteRepository.ts` — реализация на `expo-sqlite` (таблицы `words`, `difficult_words`).
+- `src/domain/types.ts` — типы (`PartOfSpeech`, `DictionaryEntry`, `WordStatus`, `WordRecord`, `WordProgress`, `ReviewEvent`, `Answer`) и константа `MAX_DIFFICULT_SLOTS = 5`.
+- `src/domain/learning.ts` — чистая логика: `pickNextWord`, `markWordLearned`, `markWordDifficult`, `difficultWordIds`, `filledSegments`, `applyAnswer`.
+- `src/storage/types.ts` — интерфейс `LearningRepository` (`init`, `getWords`, `getDifficultWordIds`, `recordAnswer`, `getReviewEvents`).
+- `src/storage/migrations.ts` — миграции схемы (`PRAGMA user_version`).
+- `src/storage/sqliteRepository.ts` — реализация на `expo-sqlite` (таблицы `words`, `word_progress`, `review_events`).
 - `src/storage/memoryRepository.ts` — in-memory реализация для тестов.
-- `src/data/dictionary.ts` — встроенный словарь ~100 английских слов.
+- `src/data/dictionary.ts` — встроенный словарь ~100 английских слов (id вида `en:<english>`).
 - `src/i18n/index.ts`, `src/i18n/locales/ru.json` — i18n (`i18next` + `react-i18next`, локаль `ru`).
 - `src/theme.ts` — цвета, отступы, радиусы.
 
@@ -49,8 +50,10 @@
 - i18n с самого начала: все строки интерфейса через слой переводов; первый язык — русский.
 - Аудио на нулевом этапе — только нерабочая кнопка-заглушка.
 - Встроенный словарь 100 английских слов (слово, транскрипция, перевод, часть речи).
-- Локальное состояние: SQLite (`expo-sqlite`); `words.learned` — флаг «изученная», `difficult_words` — накопленные «Не помню».
-- Сессия идёт по возрастанию id невыученных слов; «Не помню» слово не выучивает и не повторяется сразу в той же сессии.
+- Хранение: контент (`words`) отделён от прогресса (`word_progress`); «Не помню» — статус `difficult` в `word_progress` (не отдельная таблица); журнал ответов — `review_events`. Строковые id слов (`en:<english>`), миграции с `PRAGMA user_version`.
+- Сессия идёт по порядку словаря среди слов со статусом `new`; `learned` и `difficult` в основном потоке не показываются.
+- Кнопка «←» на лицевой стороне карточки слева от «Показать» — возврат на главный экран.
+- Аудио: выбран вариант TTS на устройстве (`expo-speech`), подключение — следующим шагом.
 - На 5-м «Не помню» — `Alert.alert` с заголовком «Усиленная репетиция», сам режим не запускается.
 - UI — по скриншотам Angry Words Pro (детали в `ROADMAP.md`): русское слово + часть речи до «Показать», английское слово + транскрипция + аудио-кнопка после.
 - Тесты — `bun test`; типы — `tsc --noEmit` (в WSL работает, `types: ["bun"]` в tsconfig).

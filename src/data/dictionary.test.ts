@@ -10,15 +10,19 @@ describe('dictionary', () => {
     expect(dictionary).toHaveLength(100);
   });
 
-  test('id идут подряд с 1', () => {
-    dictionary.forEach((entry, index) => {
-      expect(entry.id).toBe(index + 1);
-    });
+  test('id — стабильные строковые ключи вида en:<english>', () => {
+    for (const entry of dictionary) {
+      expect(entry.id).toBe(`en:${entry.english}`);
+    }
   });
 
-  test('английские слова уникальны', () => {
-    const unique = new Set(dictionary.map((entry) => entry.english));
-    expect(unique.size).toBe(dictionary.length);
+  test('id и английские слова уникальны', () => {
+    expect(new Set(dictionary.map((entry) => entry.id)).size).toBe(
+      dictionary.length,
+    );
+    expect(new Set(dictionary.map((entry) => entry.english)).size).toBe(
+      dictionary.length,
+    );
   });
 
   test('все поля заполнены и часть речи валидна', () => {

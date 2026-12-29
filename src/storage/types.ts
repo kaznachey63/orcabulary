@@ -1,10 +1,12 @@
-import type { WordRecord } from '../domain/types';
+import type { Answer, ReviewEvent, WordRecord } from '../domain/types';
 
 export interface LearningRepository {
   init(): Promise<void>;
   getWords(): Promise<WordRecord[]>;
-  getDifficultWordIds(): Promise<number[]>;
-  markLearned(wordId: number): Promise<void>;
-  /** Добавляет слово в список «Не помню» (если ещё нет). Возвращает итоговое количество. */
-  addDifficultWord(wordId: number): Promise<number>;
+  /** id слов, ожидающих усиленной репетиции, в порядке попадания. */
+  getDifficultWordIds(): Promise<string[]>;
+  /** Фиксирует ответ пользователя: обновляет прогресс слова и пишет событие в журнал. */
+  recordAnswer(wordId: string, answer: Answer): Promise<void>;
+  /** Журнал ответов (только на добавление). */
+  getReviewEvents(): Promise<ReviewEvent[]>;
 }

@@ -3,9 +3,10 @@ import { describe, expect, test } from 'bun:test';
 import { dictionary } from '../data/dictionary';
 import { createMemoryRepository } from '../storage/memoryRepository';
 import {
-  addDifficultWord,
   applyAnswer,
+  difficultWordIds,
   filledSegments,
+  markWordDifficult,
   markWordLearned,
   pickNextWord,
 } from './learning';
@@ -13,59 +14,57 @@ import type { WordRecord } from './types';
 
 const words: WordRecord[] = dictionary.slice(0, 7).map((entry) => ({
   ...entry,
-  learned: false,
+  status: 'new',
+  difficultAt: null,
 }));
+
+function ids(list: readonly WordRecord[]): string[] {
+  return list.map((word) => word.id);
+}
 
 describe('pickNextWord', () => {
   test('в начале сессии возвращает первое слово', () => {
-    expect(pickNextWord(words, 0)?.id).toBe(1);
+    expect(pickNextWord(words, null)?.id).toBe(ids(words)[0]);
   });
 
   test('пропускает выученные слова', () => {
-    const updated = markWordLearned(words, 1);
-    expect(pickNextWord(updated, 0)?.id).toBe(2);
+    const updated = markWordLearned(words, ids(words)[0] as string);
+    expect(pickNextWord(updated, null)?.id).toBe(ids(words)[1]);
   });
 
-  test('берёт только слова с id больше afterId', () => {
-    expect(pickNextWord(words, 3)?.id).toBe(4);
+  test('пропускает слова из очереди «Не помню»', () => {
+    const updated = markWordDifficult(words, ids(words)[0] as string);
+    expect(pickNextWord(updated, null)?.id).toBe(ids(words)[1]);
+  });
+
+  test('берёт только слова после afterId', () => {
+    expect(pickNextWord(words, ids(words)[2] as string)?.id).toBe(ids(words)[3]);
   });
 
   test('возвращает undefined, когда слов больше нет', () => {
-    expect(pickNextWord(words, 7)).toBeUndefined();
+    expect(pickNextWord(words, ids(words)[6] as string)).toBeUndefined();
   });
 
   test('не повторяет слово через afterId, даже если оно не выучено', () => {
-    const result = applyAnswer({
-      words,
-      difficultIds: [],
-      currentWordId: 1,
-      answer: 'forget',
-    });
-    expect(result.nextWord?.id).toBe(2);
-    expect(result.words.find((word) => word.id === 1)?.learned).toBe(false);
+    const current = ids(words)[0] as string;
+    const result = applyAnswer({ words, currentWordId: current, answer: 'forget' });
+    expect(result.nextWord?.id).toBe(ids(words)[1]);
+    expect(result.words.find((word) => word.id === current)?.status).toBe('difficult');
   });
 });
 
-describe('addDifficultWord', () => {
-  test('добавляет слово и не дублирует', () => {
-    const first = addDifficultWord([], 1);
-    expect(first.ids).toEqual([1]);
-    expect(first.added).toBe(true);
-    expect(first.reachedThreshold).toBe(false);
-
-    const second = addDifficultWord(first.ids, 1);
-    expect(second.ids).toEqual([1]);
-    expect(second.added).toBe(false);
-    expect(second.reachedThreshold).toBe(false);
+describe('markWordDifficult / difficultWordIds', () => {
+  test('переводит слово в difficult и не дублирует', () => {
+    const first = markWordDifficult(words, ids(words)[0] as string, 100);
+    const second = markWordDifficult(first, ids(words)[0] as string, 200);
+    expect(difficultWordIds(second)).toEqual([ids(words)[0]!]);
+    expect(second.find((word) => word.id === ids(words)[0])?.difficultAt).toBe(100);
   });
 
-  test('достигает порога на пятом слове', () => {
-    const afterFour = addDifficultWord([1, 2, 3, 4], 5);
-    expect(afterFour.ids).toHaveLength(5);
-    expect(afterFour.reachedThreshold).toBe(true);
-
-    const afterFive = addDifficultWord([1, 2, 3, 4, 5], 6);
-    expect(afterFive.reachedThreshold).toBe(false);
+  test('сохраняет порядок попадания в очередь', () => {
+    let updated = markWordDifficult(words, ids(words)[2] as string, 100);
+    updated = markWordDifficult(updated, ids(words)[0] as string, 200);
+    expect(difficultWordIds(updated)).toEqual([ids(words)[2]!, ids(words)[0]!]);
   });
 });
 
@@ -80,46 +79,55 @@ describe('filledSegments', () => {
 
 describe('applyAnswer', () => {
   test('«Помню» помечает слово выученным', () => {
-    const result = applyAnswer({
-      words,
-      difficultIds: [],
-      currentWordId: 1,
-      answer: 'remember',
-    });
-    expect(result.words.find((word) => word.id === 1)?.learned).toBe(true);
+    const current = ids(words)[0] as string;
+    const result = applyAnswer({ words, currentWordId: current, answer: 'remember' });
+    expect(result.words.find((word) => word.id === current)?.status).toBe('learned');
     expect(result.difficultIds).toEqual([]);
-    expect(result.nextWord?.id).toBe(2);
+    expect(result.nextWord?.id).toBe(ids(words)[1]);
   });
 
-  test('«Не помню» добавляет слово в сложные и не выучивает его', () => {
-    const result = applyAnswer({
-      words,
-      difficultIds: [],
-      currentWordId: 1,
-      answer: 'forget',
-    });
-    expect(result.words.find((word) => word.id === 1)?.learned).toBe(false);
-    expect(result.difficultIds).toEqual([1]);
-    expect(result.nextWord?.id).toBe(2);
+  test('«Не помню» уводит слово в очередь репетиции и не выучивает его', () => {
+    const current = ids(words)[0] as string;
+    const result = applyAnswer({ words, currentWordId: current, answer: 'forget' });
+    expect(result.words.find((word) => word.id === current)?.status).toBe('difficult');
+    expect(result.difficultIds).toEqual([current]);
+    expect(result.nextWord?.id).toBe(ids(words)[1]);
   });
 
   test('пятый ответ «Не помню» поднимает reachedThreshold', () => {
+    let state = words;
+    for (let index = 0; index < 4; index += 1) {
+      state = markWordDifficult(state, ids(words)[index] as string, index + 1);
+    }
     const result = applyAnswer({
-      words,
-      difficultIds: [1, 2, 3, 4],
-      currentWordId: 5,
+      words: state,
+      currentWordId: ids(words)[4] as string,
       answer: 'forget',
     });
+    expect(result.difficultIds).toHaveLength(5);
     expect(result.reachedThreshold).toBe(true);
-    expect(result.nextWord?.id).toBe(6);
+    expect(result.nextWord?.id).toBe(ids(words)[5]);
+  });
+
+  test('шестой ответ «Не помню» не поднимает порог повторно', () => {
+    let state = words;
+    for (let index = 0; index < 5; index += 1) {
+      state = markWordDifficult(state, ids(words)[index] as string, index + 1);
+    }
+    const result = applyAnswer({
+      words: state,
+      currentWordId: ids(words)[5] as string,
+      answer: 'forget',
+    });
+    expect(result.difficultIds).toHaveLength(6);
+    expect(result.reachedThreshold).toBe(false);
   });
 
   test('последнее слово сессии даёт nextWord = undefined', () => {
     const tailWords = words.slice(0, 2);
     const result = applyAnswer({
       words: tailWords,
-      difficultIds: [],
-      currentWordId: 2,
+      currentWordId: ids(tailWords)[1] as string,
       answer: 'remember',
     });
     expect(result.nextWord).toBeUndefined();
@@ -127,19 +135,28 @@ describe('applyAnswer', () => {
 });
 
 describe('memoryRepository', () => {
-  test('сохраняет прогресс и счётчик', async () => {
+  test('сохраняет прогресс, очередь и журнал ответов', async () => {
     const repo = createMemoryRepository();
     await repo.init();
 
-    expect(await repo.getWords()).toHaveLength(dictionary.length);
+    const all = await repo.getWords();
+    expect(all).toHaveLength(dictionary.length);
+    expect(all[0]?.status).toBe('new');
     expect(await repo.getDifficultWordIds()).toEqual([]);
 
-    await repo.markLearned(1);
-    expect((await repo.getWords()).find((word) => word.id === 1)?.learned).toBe(true);
+    const [first, second, third] = ids(all) as [string, string, string];
 
-    expect(await repo.addDifficultWord(2)).toBe(1);
-    expect(await repo.addDifficultWord(2)).toBe(1);
-    expect(await repo.addDifficultWord(3)).toBe(2);
-    expect(await repo.getDifficultWordIds()).toEqual([2, 3]);
+    await repo.recordAnswer(first as string, 'remember');
+    expect((await repo.getWords())[0]?.status).toBe('learned');
+
+    await repo.recordAnswer(second as string, 'forget');
+    await repo.recordAnswer(second as string, 'forget');
+    await repo.recordAnswer(third as string, 'forget');
+    expect(await repo.getDifficultWordIds()).toEqual([second, third]);
+
+    const events = await repo.getReviewEvents();
+    expect(events).toHaveLength(4);
+    expect(events[0]?.answer).toBe('remember');
+    expect(events[1]?.wordId).toBe(second);
   });
 });

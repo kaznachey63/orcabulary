@@ -110,7 +110,7 @@ const RAW_DICTIONARY: RawEntry[] = [
   { english: 'old', transcription: '/əʊld/', russian: 'старый', partOfSpeech: 'adjective' },
 ];
 
-export const dictionary: DictionaryEntry[] = RAW_DICTIONARY.map((entry, index) => ({
-  id: index + 1,
+export const dictionary: DictionaryEntry[] = RAW_DICTIONARY.map((entry) => ({
   ...entry,
+  id: `en:${entry.english}`,
 }));

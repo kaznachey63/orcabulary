@@ -17,7 +17,7 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
   const { t } = useTranslation();
 
   const [words, setWords] = useState<WordRecord[] | null>(null);
-  const [difficultIds, setDifficultIds] = useState<number[]>([]);
+  const [difficultIds, setDifficultIds] = useState<string[]>([]);
   const [currentWord, setCurrentWord] = useState<WordRecord | undefined>(undefined);
   const [revealed, setRevealed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -35,7 +35,7 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
         if (cancelled) return;
         setWords(loadedWords);
         setDifficultIds(loadedDifficultIds);
-        setCurrentWord(pickNextWord(loadedWords, 0));
+        setCurrentWord(pickNextWord(loadedWords, null));
       } catch (error) {
         console.error('[StudyScreen] load failed', error);
         if (!cancelled) setFailed(true);
@@ -54,17 +54,12 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
 
     const result = applyAnswer({
       words,
-      difficultIds,
       currentWordId: currentWord.id,
       answer,
     });
 
     try {
-      if (answer === 'remember') {
-        await repository.markLearned(currentWord.id);
-      } else {
-        await repository.addDifficultWord(currentWord.id);
-      }
+      await repository.recordAnswer(currentWord.id, answer);
     } catch (error) {
       console.error('[StudyScreen] persist answer failed', error);
     }
@@ -169,14 +164,31 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
 
         <View style={styles.actions}>
           {!revealed ? (
-            <Pressable
-              testID="show-button"
-              accessibilityRole="button"
-              onPress={() => setRevealed(true)}
-              style={({ pressed }) => [styles.grayButton, pressed && styles.grayButtonPressed]}
-            >
-              <Text style={styles.grayButtonText}>{t('study.show')}</Text>
-            </Pressable>
+            <View style={styles.showRow}>
+              <Pressable
+                testID="back-button"
+                accessibilityRole="button"
+                accessibilityLabel={t('study.back')}
+                onPress={onExit}
+                style={({ pressed }) => [
+                  styles.backButton,
+                  pressed && styles.grayButtonPressed,
+                ]}
+              >
+                <Text style={styles.backButtonIcon}>←</Text>
+              </Pressable>
+              <Pressable
+                testID="show-button"
+                accessibilityRole="button"
+                onPress={() => setRevealed(true)}
+                style={({ pressed }) => [
+                  styles.grayButton,
+                  pressed && styles.grayButtonPressed,
+                ]}
+              >
+                <Text style={styles.grayButtonText}>{t('study.show')}</Text>
+              </Pressable>
+            </View>
           ) : (
             <View style={styles.answersRow}>
               <Pressable
@@ -241,7 +253,7 @@ const styles = StyleSheet.create({
   },
   revealedTop: {
     alignItems: 'center',
-    paddingTop: spacing.sm,
+    paddingTop: spacing.xl,
   },
   revealedMiddle: {
     flex: 1,
@@ -250,7 +262,7 @@ const styles = StyleSheet.create({
   },
   revealedBottom: {
     alignItems: 'center',
-    marginBottom: spacing.lg,
+    marginBottom: spacing.xl + spacing.lg,
   },
   russianWord: {
     fontSize: 34,
@@ -297,7 +309,25 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.sm,
   },
+  showRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  backButton: {
+    width: 56,
+    height: 56,
+    borderRadius: radius.button,
+    backgroundColor: colors.button,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  backButtonIcon: {
+    fontSize: 24,
+    fontWeight: '600',
+    color: colors.buttonText,
+  },
   grayButton: {
+    flex: 1,
     height: 56,
     borderRadius: radius.button,
     backgroundColor: colors.button,
