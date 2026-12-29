@@ -1,3 +1,4 @@
+import * as Speech from 'expo-speech';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -45,8 +46,23 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
     void load();
     return () => {
       cancelled = true;
+      void Speech.stop();
     };
   }, [repository]);
+
+  function speakCurrentWord(): void {
+    if (!currentWord) return;
+    void Speech.stop()
+      .then(() => {
+        Speech.speak(currentWord.english, {
+          language: 'en-US',
+          rate: 0.9,
+        });
+      })
+      .catch((error) => {
+        console.error('[StudyScreen] speech failed', error);
+      });
+  }
 
   async function handleAnswer(answer: Answer): Promise<void> {
     if (!currentWord || !words || busy) return;
@@ -63,6 +79,8 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
     } catch (error) {
       console.error('[StudyScreen] persist answer failed', error);
     }
+
+    void Speech.stop();
 
     setWords(result.words);
     setDifficultIds(result.difficultIds);
@@ -143,9 +161,7 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
                 testID="audio-button"
                 accessibilityRole="button"
                 accessibilityLabel={t('study.audio')}
-                onPress={() => {
-                  // Заглушка: аудио на нулевом этапе не воспроизводится.
-                }}
+                onPress={speakCurrentWord}
                 style={({ pressed }) => [
                   styles.audioButton,
                   pressed && styles.audioButtonPressed,
