@@ -134,6 +134,12 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
 
   return (
     <View style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.headerTitle} testID="study-header">
+          {t('study.newCard')}
+        </Text>
+      </View>
+
       <View style={styles.segments}>
         <ProgressSegments filled={filledSegments(difficultIds.length)} />
       </View>
@@ -171,7 +177,7 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
                 pressed && styles.audioButtonPressed,
               ]}
             >
-              <SpeakerIcon size={46} color={colors.white} />
+              <SpeakerIcon size={60} color={colors.white} />
             </Pressable>
 
             <View style={styles.spacerSmall} />
@@ -186,20 +192,21 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
         )}
 
         <View style={styles.actions}>
-          {!revealed ? (
-            <View style={styles.showRow}>
-              <Pressable
-                testID="back-button"
-                accessibilityRole="button"
-                accessibilityLabel={t('study.back')}
-                onPress={onExit}
-                style={({ pressed }) => [
-                  styles.backButton,
-                  pressed && styles.grayButtonPressed,
-                ]}
-              >
-                <Text style={styles.backButtonIcon}>←</Text>
-              </Pressable>
+          <View style={styles.actionsRow}>
+            <Pressable
+              testID="back-button"
+              accessibilityRole="button"
+              accessibilityLabel={t('study.back')}
+              onPress={onExit}
+              style={({ pressed }) => [
+                styles.backButton,
+                pressed && styles.backButtonPressed,
+              ]}
+            >
+              <Text style={styles.backButtonIcon}>←</Text>
+            </Pressable>
+
+            {!revealed ? (
               <Pressable
                 testID="show-button"
                 accessibilityRole="button"
@@ -211,35 +218,39 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
               >
                 <Text style={styles.grayButtonText}>{t('study.show')}</Text>
               </Pressable>
-            </View>
-          ) : (
-            <View style={styles.answersRow}>
-              <Pressable
-                testID="remember-button"
-                accessibilityRole="button"
-                disabled={busy}
-                onPress={() => void handleAnswer('remember')}
-                style={({ pressed }) => [
-                  styles.answerButton,
-                  (pressed || busy) && styles.grayButtonPressed,
-                ]}
-              >
-                <Text style={styles.grayButtonText}>{t('study.remember')}</Text>
-              </Pressable>
-              <Pressable
-                testID="forget-button"
-                accessibilityRole="button"
-                disabled={busy}
-                onPress={() => void handleAnswer('forget')}
-                style={({ pressed }) => [
-                  styles.answerButton,
-                  (pressed || busy) && styles.grayButtonPressed,
-                ]}
-              >
-                <Text style={styles.grayButtonText}>{t('study.forget')}</Text>
-              </Pressable>
-            </View>
-          )}
+            ) : (
+              <>
+                <Pressable
+                  testID="remember-button"
+                  accessibilityRole="button"
+                  disabled={busy}
+                  onPress={() => void handleAnswer('remember')}
+                  style={({ pressed }) => [
+                    styles.answerButton,
+                    (pressed || busy) && styles.grayButtonPressed,
+                  ]}
+                >
+                  <Text style={styles.grayButtonText} numberOfLines={1}>
+                    {t('study.remember')}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  testID="forget-button"
+                  accessibilityRole="button"
+                  disabled={busy}
+                  onPress={() => void handleAnswer('forget')}
+                  style={({ pressed }) => [
+                    styles.answerButton,
+                    (pressed || busy) && styles.grayButtonPressed,
+                  ]}
+                >
+                  <Text style={styles.grayButtonText} numberOfLines={1}>
+                    {t('study.forget')}
+                  </Text>
+                </Pressable>
+              </>
+            )}
+          </View>
         </View>
       </View>
     </View>
@@ -256,6 +267,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
+  },
+  header: {
+    alignItems: 'center',
+    paddingVertical: spacing.sm,
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: colors.text,
+    textAlign: 'center',
   },
   segments: {
     marginBottom: spacing.sm,
@@ -291,26 +312,28 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   russianWord: {
-    fontSize: 34,
-    fontWeight: '600',
+    fontSize: 38,
+    fontWeight: '400',
     color: colors.text,
     textAlign: 'center',
   },
   englishWord: {
-    fontSize: 34,
-    fontWeight: '600',
+    fontSize: 38,
+    fontWeight: '400',
     color: colors.text,
     textAlign: 'center',
   },
   transcription: {
     marginTop: spacing.xs,
-    fontSize: 22,
+    fontSize: 20,
+    fontWeight: '400',
     color: colors.text,
     textAlign: 'center',
   },
   partOfSpeech: {
     marginTop: spacing.xs,
-    fontSize: 18,
+    fontSize: 20,
+    fontWeight: '400',
     color: colors.textMuted,
     textAlign: 'center',
   },
@@ -328,11 +351,7 @@ const styles = StyleSheet.create({
   actions: {
     marginTop: 'auto',
   },
-  answersRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  showRow: {
+  actionsRow: {
     flexDirection: 'row',
     gap: spacing.sm,
   },
@@ -340,17 +359,24 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: radius.button,
-    backgroundColor: colors.button,
+    borderWidth: 1.5,
+    borderColor: colors.buttonPressed,
+    backgroundColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
   },
+  backButtonPressed: {
+    backgroundColor: colors.button,
+  },
   backButtonIcon: {
     fontSize: 24,
-    fontWeight: '600',
+    fontWeight: '500',
     color: colors.buttonText,
   },
   grayButton: {
     flex: 1,
+    flexBasis: 0,
+    minWidth: 0,
     height: 56,
     borderRadius: radius.button,
     backgroundColor: colors.button,
@@ -360,12 +386,14 @@ const styles = StyleSheet.create({
   },
   answerButton: {
     flex: 1,
+    flexBasis: 0,
+    minWidth: 0,
     height: 56,
     borderRadius: radius.button,
     backgroundColor: colors.button,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: spacing.xs,
   },
   grayButtonPressed: {
     backgroundColor: colors.buttonPressed,
