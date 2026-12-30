@@ -144,6 +144,27 @@ export function createSqliteRepository(): LearningRepository {
       });
     },
 
+    async markWordsLearned(wordIds: readonly string[]): Promise<void> {
+      if (wordIds.length === 0) return;
+      const database = await getDb();
+      const now = Date.now();
+
+      await database.withTransactionAsync(async () => {
+        for (const wordId of wordIds) {
+          await database.runAsync(
+            `INSERT INTO word_progress (word_id, status, difficult_at, learned_at, updated_at)
+             VALUES (?, 'learned', NULL, ?, ?)
+             ON CONFLICT(word_id) DO UPDATE SET
+               status = 'learned',
+               difficult_at = NULL,
+               learned_at = excluded.learned_at,
+               updated_at = excluded.updated_at`,
+            [wordId, now, now],
+          );
+        }
+      });
+    },
+
     async getReviewEvents(): Promise<ReviewEvent[]> {
       const database = await getDb();
       const rows = await database.getAllAsync<EventRow>(

@@ -7,6 +7,8 @@ export interface LearningRepository {
   getDifficultWordIds(): Promise<string[]>;
   /** Фиксирует ответ пользователя: обновляет прогресс слова и пишет событие в журнал. */
   recordAnswer(wordId: string, answer: Answer): Promise<void>;
+  /** Помечает слова выученными (например, после прохождения «Запоминания слова»). */
+  markWordsLearned(wordIds: readonly string[]): Promise<void>;
   /** Журнал ответов (только на добавление). */
   getReviewEvents(): Promise<ReviewEvent[]>;
 }

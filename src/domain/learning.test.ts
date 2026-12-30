@@ -8,6 +8,7 @@ import {
   filledSegments,
   markWordDifficult,
   markWordLearned,
+  markWordsLearned,
   pickNextWord,
 } from './learning';
 import type { WordRecord } from './types';
@@ -134,6 +135,19 @@ describe('applyAnswer', () => {
   });
 });
 
+describe('markWordsLearned', () => {
+  test('помечает слова выученными и убирает их из очереди difficult', () => {
+    const first = ids(words)[0] as string;
+    const second = ids(words)[1] as string;
+    let state = markWordDifficult(words, first, 100);
+    state = markWordDifficult(state, second, 200);
+    state = markWordsLearned(state, [first, second]);
+    expect(difficultWordIds(state)).toEqual([]);
+    expect(state.find((word) => word.id === first)?.status).toBe('learned');
+    expect(state.find((word) => word.id === second)?.status).toBe('learned');
+  });
+});
+
 describe('memoryRepository', () => {
   test('сохраняет прогресс, очередь и журнал ответов', async () => {
     const repo = createMemoryRepository();
@@ -158,5 +172,11 @@ describe('memoryRepository', () => {
     expect(events).toHaveLength(4);
     expect(events[0]?.answer).toBe('remember');
     expect(events[1]?.wordId).toBe(second);
+
+    await repo.markWordsLearned([second, third]);
+    expect(await repo.getDifficultWordIds()).toEqual([]);
+    const after = await repo.getWords();
+    expect(after.find((word) => word.id === second)?.status).toBe('learned');
+    expect(after.find((word) => word.id === third)?.status).toBe('learned');
   });
 });

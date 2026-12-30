@@ -10,6 +10,7 @@ import {
   applyAnswer,
   difficultWords,
   filledSegments,
+  markWordsLearned,
   pickNextWord,
 } from '../domain/learning';
 import type { Answer, WordRecord } from '../domain/types';
@@ -86,6 +87,16 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
     void Speech.stop();
     const nextIndex = memorizeIndex + 1;
     if (nextIndex >= memorizeWords.length) {
+      const learnedIds = memorizeWords.map((word) => word.id);
+      void repository.markWordsLearned(learnedIds).catch((error) => {
+        console.error('[StudyScreen] mark memorized words failed', error);
+      });
+      setWords((previous) =>
+        previous ? markWordsLearned(previous, learnedIds) : previous,
+      );
+      setDifficultIds((previous) =>
+        previous.filter((id) => !learnedIds.includes(id)),
+      );
       setMemorizeWords(null);
       setMemorizeIndex(0);
     } else {
@@ -220,7 +231,7 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
                 pressed && styles.audioButtonPressed,
               ]}
             >
-              <SpeakerIcon size={68} color={colors.white} />
+              <SpeakerIcon size={60} color={colors.white} />
             </Pressable>
 
             <View style={styles.spacerSmall} />
@@ -312,7 +323,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     height: 34,
-    marginBottom: spacing.xs,
+    marginBottom: spacing.sm,
   },
   headerBack: {
     position: 'absolute',
@@ -392,8 +403,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   audioButton: {
-    width: 104,
-    height: 104,
+    width: 92,
+    height: 92,
     borderRadius: radius.circle,
     backgroundColor: colors.pink,
     alignItems: 'center',

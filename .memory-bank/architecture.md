@@ -32,12 +32,12 @@
 - `src/components/BackIcon.tsx` — векторный шеврон «назад» для шапки.
 - `src/domain/types.ts` — типы (`PartOfSpeech`, `DictionaryEntry`, `WordStatus`, `WordRecord`, `WordProgress`, `ReviewEvent`, `Answer`) и константа `MAX_DIFFICULT_SLOTS = 5`.
 - `src/domain/learning.ts` — чистая логика: `pickNextWord`, `markWordLearned`, `markWordDifficult`, `difficultWordIds`, `filledSegments`, `applyAnswer`.
-- `src/storage/types.ts` — интерфейс `LearningRepository` (`init`, `getWords`, `getDifficultWordIds`, `recordAnswer`, `getReviewEvents`).
+- `src/storage/types.ts` — интерфейс `LearningRepository` (`init`, `getWords`, `getDifficultWordIds`, `recordAnswer`, `markWordsLearned`, `getReviewEvents`).
 - `src/storage/migrations.ts` — миграции схемы (`PRAGMA user_version`).
 - `src/storage/sqliteRepository.ts` — реализация на `expo-sqlite` (таблицы `words`, `word_progress`, `review_events`).
 - `src/storage/memoryRepository.ts` — in-memory реализация для тестов.
 - `src/data/dictionary.ts` — встроенный словарь ~100 английских слов (id — UUID, key вида `en:<english>`).
-- `src/i18n/index.ts`, `src/i18n/locales/ru.json` — i18n (`i18next` + `react-i18next`, локаль `ru`).
+- `src/i18n/index.ts`, `src/i18n/locales/ru.json`, `src/i18n/locales/en.json` — i18n (`i18next` + `react-i18next`); ресурсы `ru` и `en`, базовый/fallback — `ru`; тест проверяет совпадение ключей.
 - `src/theme.ts` — цвета, отступы, радиусы.
 
 ## 4. Память
@@ -58,7 +58,7 @@
 - Усиленная репетиция: на 5-м `difficult` — алерт, по ОК открывается экран «Вспоминаем слова» (`study.memorizeTitle`): все `difficult` слова по порядку раскрыты, кнопка «Продолжить» (`handleContinue`). После последнего — возврат в поток новых карточек. Статусы слов пока не меняются (открытый вопрос).
 - Шапка: розовый шеврон `BackIcon` absolute слева (`top: -5`), заголовок по центру (высота 34, поднята). Кнопка «назад» возвращает на главный экран. Внизу — «Показать» во всю ширину или две раздельные серые кнопки «Помню»/«Не помню» пополам.
 - Сверху по центру заголовок режима: `study.newCard` = «Новая карточка» (позже «Повторение»). «Показать» есть всегда, для любого слова.
-- Шрифты: слова 42px вес 400; транскрипция — 22px вес 400 серая (без курсива); часть речи — 20px серая. Заголовок поднят внутри верхнего отступа (высота области прежняя). Кнопки ответов равной ширины (`flexBasis: 0`, `minWidth: 0`), объединены в одну серую группу-пилюлю (`answerGroup`) с белым разделителем.
+- Шрифты: слова 42px вес 400; транскрипция — 22px вес 400 серая (без курсива); часть речи — 20px серая. Заголовок поднят внутри верхнего отступа (высота области прежняя). Кнопки ответов равной ширины (`flexBasis: 0`, `minWidth: 0`), объединены в однубез курсива); часть речи — 20px серая. Заголовок поднят внутри верхнего отступа (высота области прежняя). Кнопки ответов равной ширины (`flexBasis: 0`, `minWidth: 0`), объединены в одну серую группу-пилюлю (`answerGroup`) с белым разделителем.
 - Аудио: TTS на устройстве (`expo-speech`), файлы не хранятся.
 - На 5-м «Не помню» — `Alert.alert` с заголовком «Усиленная репетиция», сам режим не запускается.
 - UI — по скриншотам Angry Words Pro (детали в `ROADMAP.md`): русское слово + часть речи до «Показать», английское слово + транскрипция + аудио-кнопка после.

@@ -64,6 +64,17 @@ export function markWordDifficult(
   );
 }
 
+/** Помечает переданные слова выученными (после прохождения усиленной репетиции). */
+export function markWordsLearned(
+  words: readonly WordRecord[],
+  wordIds: readonly string[],
+): WordRecord[] {
+  const ids = new Set(wordIds);
+  return words.map((word) =>
+    ids.has(word.id) ? { ...word, status: 'learned', difficultAt: null } : word,
+  );
+}
+
 /**
  * Сколько сегментов из 5 заполнено (розовые).
  */

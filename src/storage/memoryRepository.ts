@@ -52,6 +52,15 @@ export function createMemoryRepository(
       });
     },
 
+    async markWordsLearned(wordIds: readonly string[]): Promise<void> {
+      const ids = new Set(wordIds);
+      words = words.map((word) =>
+        ids.has(word.id)
+          ? { ...word, status: 'learned', difficultAt: null }
+          : word,
+      );
+    },
+
     async getReviewEvents(): Promise<ReviewEvent[]> {
       return events.map((event) => ({ ...event }));
     },
