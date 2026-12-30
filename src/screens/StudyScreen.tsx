@@ -6,7 +6,12 @@ import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { BackIcon } from '../components/BackIcon';
 import { ProgressSegments } from '../components/ProgressSegments';
 import { SpeakerIcon } from '../components/SpeakerIcon';
-import { applyAnswer, filledSegments, pickNextWord } from '../domain/learning';
+import {
+  applyAnswer,
+  difficultWords,
+  filledSegments,
+  pickNextWord,
+} from '../domain/learning';
 import type { Answer, WordRecord } from '../domain/types';
 import type { LearningRepository } from '../storage/types';
 import { colors, radius, spacing } from '../theme';
@@ -25,6 +30,8 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
   const [revealed, setRevealed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [memorizeWords, setMemorizeWords] = useState<WordRecord[] | null>(null);
+  const [memorizeIndex, setMemorizeIndex] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -52,11 +59,11 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
     };
   }, [repository]);
 
-  function speakCurrentWord(): void {
-    if (!currentWord) return;
+  function speakWord(word: WordRecord | undefined): void {
+    if (!word) return;
     void Speech.stop()
       .then(() => {
-        Speech.speak(currentWord.english, {
+        Speech.speak(word.english, {
           language: 'en-US',
           rate: 0.9,
         });
@@ -64,6 +71,26 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
       .catch((error) => {
         console.error('[StudyScreen] speech failed', error);
       });
+  }
+
+  function startMemorize(updatedWords: readonly WordRecord[]): void {
+    const list = difficultWords(updatedWords);
+    if (list.length === 0) return;
+    setMemorizeWords(list);
+    setMemorizeIndex(0);
+    setRevealed(false);
+  }
+
+  function handleContinue(): void {
+    if (!memorizeWords) return;
+    void Speech.stop();
+    const nextIndex = memorizeIndex + 1;
+    if (nextIndex >= memorizeWords.length) {
+      setMemorizeWords(null);
+      setMemorizeIndex(0);
+    } else {
+      setMemorizeIndex(nextIndex);
+    }
   }
 
   async function handleAnswer(answer: Answer): Promise<void> {
@@ -92,7 +119,7 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
 
     if (result.reachedThreshold) {
       Alert.alert(t('study.enhancedTitle'), t('study.enhancedMessage'), [
-        { text: t('study.ok') },
+        { text: t('study.ok'), onPress: () => startMemorize(result.words) },
       ]);
     }
   }
@@ -116,7 +143,11 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
     );
   }
 
-  if (!currentWord) {
+  const memorizeWord = memorizeWords?.[memorizeIndex];
+  const isMemorize = memorizeWord !== undefined;
+  const displayedWord = memorizeWord ?? currentWord;
+
+  if (!displayedWord) {
     return (
       <View style={styles.centered}>
         <Text style={styles.doneText}>{t('study.allDone')}</Text>
@@ -131,7 +162,8 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
     );
   }
 
-  const partOfSpeech = t(`partOfSpeech.${currentWord.partOfSpeech}`);
+  const partOfSpeech = t(`partOfSpeech.${displayedWord.partOfSpeech}`);
+  const cardRevealed = isMemorize || revealed;
 
   return (
     <View style={styles.container}>
@@ -147,7 +179,7 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
           <BackIcon size={26} color={colors.pink} />
         </Pressable>
         <Text style={styles.headerTitle} testID="study-header">
-          {t('study.newCard')}
+          {isMemorize ? t('study.memorizeTitle') : t('study.newCard')}
         </Text>
       </View>
 
@@ -156,10 +188,10 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
       </View>
 
       <View style={styles.card}>
-        {!revealed ? (
+        {!cardRevealed ? (
           <View style={styles.faceCenter}>
             <Text style={styles.russianWord} testID="card-russian">
-              {currentWord.russian}
+              {displayedWord.russian}
             </Text>
             <Text style={styles.partOfSpeech}>{partOfSpeech}</Text>
           </View>
@@ -169,10 +201,10 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
 
             <View style={styles.revealedTop}>
               <Text style={styles.englishWord} testID="card-english">
-                {currentWord.english}
+                {displayedWord.english}
               </Text>
               <Text style={styles.transcription} testID="card-transcription">
-                {currentWord.transcription}
+                {displayedWord.transcription}
               </Text>
             </View>
 
@@ -182,7 +214,7 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
               testID="audio-button"
               accessibilityRole="button"
               accessibilityLabel={t('study.audio')}
-              onPress={speakCurrentWord}
+              onPress={() => speakWord(displayedWord)}
               style={({ pressed }) => [
                 styles.audioButton,
                 pressed && styles.audioButtonPressed,
@@ -194,7 +226,7 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
             <View style={styles.spacerSmall} />
 
             <View style={styles.revealedBottom}>
-              <Text style={styles.russianWord}>{currentWord.russian}</Text>
+              <Text style={styles.russianWord}>{displayedWord.russian}</Text>
               <Text style={styles.partOfSpeech}>{partOfSpeech}</Text>
             </View>
 
@@ -203,7 +235,19 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
         )}
 
         <View style={styles.actions}>
-          {!revealed ? (
+          {isMemorize ? (
+            <Pressable
+              testID="continue-button"
+              accessibilityRole="button"
+              onPress={handleContinue}
+              style={({ pressed }) => [
+                styles.grayButton,
+                pressed && styles.grayButtonPressed,
+              ]}
+            >
+              <Text style={styles.grayButtonText}>{t('study.continue')}</Text>
+            </Pressable>
+          ) : !revealed ? (
             <Pressable
               testID="show-button"
               accessibilityRole="button"
@@ -256,7 +300,7 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingTop: spacing.sm,
+    paddingTop: 0,
   },
   centered: {
     flex: 1,
@@ -267,11 +311,12 @@ const styles = StyleSheet.create({
   header: {
     alignItems: 'center',
     justifyContent: 'center',
-    height: 40,
+    height: 34,
     marginBottom: spacing.xs,
   },
   headerBack: {
     position: 'absolute',
+    top: -5,
     left: spacing.sm,
     width: 44,
     height: 44,
@@ -365,7 +410,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   grayButton: {
-    flex: 1,
+    width: '100%',
     height: 56,
     borderRadius: radius.button,
     backgroundColor: colors.button,

@@ -4,6 +4,8 @@
   },
   "study": {
     "newCard": "Новая карточка",
+    "memorizeTitle": "Вспоминаем слова",
+    "continue": "Продолжить",
     "show": "Показать",
     "back": "Назад",
     "remember": "Помню",
