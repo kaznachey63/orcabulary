@@ -261,7 +261,7 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingTop: spacing.xs,
+    paddingTop: spacing.sm,
   },
   centered: {
     flex: 1,
@@ -272,7 +272,7 @@ const styles = StyleSheet.create({
   header: {
     alignItems: 'center',
     paddingTop: 0,
-    paddingBottom: spacing.xs,
+    paddingBottom: spacing.md,
   },
   headerTitle: {
     fontSize: 18,
@@ -327,9 +327,8 @@ const styles = StyleSheet.create({
   },
   transcription: {
     marginTop: spacing.xs,
-    fontSize: 20,
-    fontWeight: '300',
-    fontStyle: 'italic',
+    fontSize: 22,
+    fontWeight: '400',
     color: colors.textMuted,
     textAlign: 'center',
   },
