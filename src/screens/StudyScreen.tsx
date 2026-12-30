@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { BackIcon } from '../components/BackIcon';
 import { ProgressSegments } from '../components/ProgressSegments';
 import { SpeakerIcon } from '../components/SpeakerIcon';
 import { applyAnswer, filledSegments, pickNextWord } from '../domain/learning';
@@ -135,6 +136,16 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
+        <Pressable
+          testID="back-button"
+          accessibilityRole="button"
+          accessibilityLabel={t('study.back')}
+          hitSlop={12}
+          onPress={onExit}
+          style={({ pressed }) => [styles.headerBack, pressed && styles.headerBackPressed]}
+        >
+          <BackIcon size={26} color={colors.pink} />
+        </Pressable>
         <Text style={styles.headerTitle} testID="study-header">
           {t('study.newCard')}
         </Text>
@@ -192,66 +203,50 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
         )}
 
         <View style={styles.actions}>
-          <View style={styles.actionsRow}>
+          {!revealed ? (
             <Pressable
-              testID="back-button"
+              testID="show-button"
               accessibilityRole="button"
-              accessibilityLabel={t('study.back')}
-              onPress={onExit}
+              onPress={() => setRevealed(true)}
               style={({ pressed }) => [
-                styles.backButton,
-                pressed && styles.backButtonPressed,
+                styles.grayButton,
+                pressed && styles.grayButtonPressed,
               ]}
             >
-              <Text style={styles.backButtonIcon}>←</Text>
+              <Text style={styles.grayButtonText}>{t('study.show')}</Text>
             </Pressable>
-
-            {!revealed ? (
+          ) : (
+            <View style={styles.actionsRow}>
               <Pressable
-                testID="show-button"
+                testID="remember-button"
                 accessibilityRole="button"
-                onPress={() => setRevealed(true)}
+                disabled={busy}
+                onPress={() => void handleAnswer('remember')}
                 style={({ pressed }) => [
-                  styles.grayButton,
-                  pressed && styles.grayButtonPressed,
+                  styles.answerButton,
+                  (pressed || busy) && styles.grayButtonPressed,
                 ]}
               >
-                <Text style={styles.grayButtonText}>{t('study.show')}</Text>
+                <Text style={styles.grayButtonText} numberOfLines={1}>
+                  {t('study.remember')}
+                </Text>
               </Pressable>
-            ) : (
-              <View style={styles.answerGroup}>
-                <Pressable
-                  testID="remember-button"
-                  accessibilityRole="button"
-                  disabled={busy}
-                  onPress={() => void handleAnswer('remember')}
-                  style={({ pressed }) => [
-                    styles.answerButton,
-                    (pressed || busy) && styles.grayButtonPressed,
-                  ]}
-                >
-                  <Text style={styles.grayButtonText} numberOfLines={1}>
-                    {t('study.remember')}
-                  </Text>
-                </Pressable>
-                <Pressable
-                  testID="forget-button"
-                  accessibilityRole="button"
-                  disabled={busy}
-                  onPress={() => void handleAnswer('forget')}
-                  style={({ pressed }) => [
-                    styles.answerButton,
-                    styles.answerButtonSecond,
-                    (pressed || busy) && styles.grayButtonPressed,
-                  ]}
-                >
-                  <Text style={styles.grayButtonText} numberOfLines={1}>
-                    {t('study.forget')}
-                  </Text>
-                </Pressable>
-              </View>
-            )}
-          </View>
+              <Pressable
+                testID="forget-button"
+                accessibilityRole="button"
+                disabled={busy}
+                onPress={() => void handleAnswer('forget')}
+                style={({ pressed }) => [
+                  styles.answerButton,
+                  (pressed || busy) && styles.grayButtonPressed,
+                ]}
+              >
+                <Text style={styles.grayButtonText} numberOfLines={1}>
+                  {t('study.forget')}
+                </Text>
+              </Pressable>
+            </View>
+          )}
         </View>
       </View>
     </View>
@@ -271,8 +266,20 @@ const styles = StyleSheet.create({
   },
   header: {
     alignItems: 'center',
-    paddingTop: 0,
-    paddingBottom: spacing.md,
+    justifyContent: 'center',
+    height: 40,
+    marginBottom: spacing.xs,
+  },
+  headerBack: {
+    position: 'absolute',
+    left: spacing.sm,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerBackPressed: {
+    opacity: 0.5,
   },
   headerTitle: {
     fontSize: 18,
@@ -357,28 +364,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.sm,
   },
-  backButton: {
-    width: 56,
-    height: 56,
-    borderRadius: radius.button,
-    borderWidth: 1.5,
-    borderColor: colors.buttonPressed,
-    backgroundColor: 'transparent',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  backButtonPressed: {
-    backgroundColor: colors.button,
-  },
-  backButtonIcon: {
-    fontSize: 24,
-    fontWeight: '500',
-    color: colors.buttonText,
-  },
   grayButton: {
     flex: 1,
-    flexBasis: 0,
-    minWidth: 0,
     height: 56,
     borderRadius: radius.button,
     backgroundColor: colors.button,
@@ -386,28 +373,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: spacing.md,
   },
-  answerGroup: {
-    flex: 1,
-    flexBasis: 0,
-    minWidth: 0,
-    flexDirection: 'row',
-    height: 56,
-    borderRadius: radius.button,
-    backgroundColor: colors.button,
-    overflow: 'hidden',
-  },
   answerButton: {
     flex: 1,
     flexBasis: 0,
     minWidth: 0,
     height: 56,
+    borderRadius: radius.button,
+    backgroundColor: colors.button,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.xs,
-  },
-  answerButtonSecond: {
-    borderLeftWidth: 1.5,
-    borderLeftColor: colors.card,
   },
   grayButtonPressed: {
     backgroundColor: colors.buttonPressed,

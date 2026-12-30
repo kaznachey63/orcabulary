@@ -29,6 +29,7 @@
 - `src/screens/StudyScreen.tsx` — учебный поток: сегменты, карточка, «Показать», «Помню»/«Не помню», алерт на 5 словах.
 - `src/components/ProgressSegments.tsx` — 5 сегментов-индикаторов.
 - `src/components/SpeakerIcon.tsx` — векторная иконка динамика (`react-native-svg`) для кнопки озвучки.
+- `src/components/BackIcon.tsx` — векторный шеврон «назад» для шапки.
 - `src/domain/types.ts` — типы (`PartOfSpeech`, `DictionaryEntry`, `WordStatus`, `WordRecord`, `WordProgress`, `ReviewEvent`, `Answer`) и константа `MAX_DIFFICULT_SLOTS = 5`.
 - `src/domain/learning.ts` — чистая логика: `pickNextWord`, `markWordLearned`, `markWordDifficult`, `difficultWordIds`, `filledSegments`, `applyAnswer`.
 - `src/storage/types.ts` — интерфейс `LearningRepository` (`init`, `getWords`, `getDifficultWordIds`, `recordAnswer`, `getReviewEvents`).
@@ -54,7 +55,7 @@
 - Встроенный словарь 100 английских слов (слово, транскрипция, перевод, часть речи).
 - Хранение: контент (`words`) отделён от прогресса (`word_progress`); «Не помню» — статус `difficult` в `word_progress` (не отдельная таблица); журнал ответов — `review_events`. UUID везде как id + `words.key` (`en:<english>`, UNIQUE) для обновления контента, миграции с `PRAGMA user_version`. `expo-crypto` — для `randomUUID()`.
 - Сессия идёт по порядку словаря среди слов со статусом `new`; `learned` и `difficult` в основном потоке не показываются.
-- Кнопка «←» — внизу слева в обоих состояниях карточки: `[←][Показать]` и `[←][Помню][Не помню]`; контурная, семантически отделена от ответов. Возврат на главный экран.
+- Кнопка «назад» — розовый шеврон `BackIcon` в шапке слева (absolute), возврат на главный экран. Внизу — «Показать» во всю ширину или две раздельные серые кнопки «Помню»/«Не помню» пополам.
 - Сверху по центру заголовок режима: `study.newCard` = «Новая карточка» (позже «Повторение»). «Показать» есть всегда, для любого слова.
 - Шрифты: слова 42px вес 400; транскрипция — 22px вес 400 серая (без курсива); часть речи — 20px серая. Заголовок поднят внутри верхнего отступа (высота области прежняя). Кнопки ответов равной ширины (`flexBasis: 0`, `minWidth: 0`), объединены в одну серую группу-пилюлю (`answerGroup`) с белым разделителем.
 - Аудио: TTS на устройстве (`expo-speech`), файлы не хранятся.
