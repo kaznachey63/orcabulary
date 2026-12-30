@@ -177,7 +177,7 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
                 pressed && styles.audioButtonPressed,
               ]}
             >
-              <SpeakerIcon size={60} color={colors.white} />
+              <SpeakerIcon size={68} color={colors.white} />
             </Pressable>
 
             <View style={styles.spacerSmall} />
@@ -219,7 +219,7 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
                 <Text style={styles.grayButtonText}>{t('study.show')}</Text>
               </Pressable>
             ) : (
-              <>
+              <View style={styles.answerGroup}>
                 <Pressable
                   testID="remember-button"
                   accessibilityRole="button"
@@ -241,6 +241,7 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
                   onPress={() => void handleAnswer('forget')}
                   style={({ pressed }) => [
                     styles.answerButton,
+                    styles.answerButtonSecond,
                     (pressed || busy) && styles.grayButtonPressed,
                   ]}
                 >
@@ -248,7 +249,7 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
                     {t('study.forget')}
                   </Text>
                 </Pressable>
-              </>
+              </View>
             )}
           </View>
         </View>
@@ -260,7 +261,7 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingTop: spacing.sm,
+    paddingTop: spacing.xs,
   },
   centered: {
     flex: 1,
@@ -270,7 +271,8 @@ const styles = StyleSheet.create({
   },
   header: {
     alignItems: 'center',
-    paddingVertical: spacing.sm,
+    paddingTop: 0,
+    paddingBottom: spacing.xs,
   },
   headerTitle: {
     fontSize: 18,
@@ -312,13 +314,13 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   russianWord: {
-    fontSize: 38,
+    fontSize: 42,
     fontWeight: '400',
     color: colors.text,
     textAlign: 'center',
   },
   englishWord: {
-    fontSize: 38,
+    fontSize: 42,
     fontWeight: '400',
     color: colors.text,
     textAlign: 'center',
@@ -326,8 +328,9 @@ const styles = StyleSheet.create({
   transcription: {
     marginTop: spacing.xs,
     fontSize: 20,
-    fontWeight: '400',
-    color: colors.text,
+    fontWeight: '300',
+    fontStyle: 'italic',
+    color: colors.textMuted,
     textAlign: 'center',
   },
   partOfSpeech: {
@@ -384,16 +387,28 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: spacing.md,
   },
+  answerGroup: {
+    flex: 1,
+    flexBasis: 0,
+    minWidth: 0,
+    flexDirection: 'row',
+    height: 56,
+    borderRadius: radius.button,
+    backgroundColor: colors.button,
+    overflow: 'hidden',
+  },
   answerButton: {
     flex: 1,
     flexBasis: 0,
     minWidth: 0,
     height: 56,
-    borderRadius: radius.button,
-    backgroundColor: colors.button,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.xs,
+  },
+  answerButtonSecond: {
+    borderLeftWidth: 1.5,
+    borderLeftColor: colors.card,
   },
   grayButtonPressed: {
     backgroundColor: colors.buttonPressed,
