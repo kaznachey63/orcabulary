@@ -53,6 +53,14 @@ export const migrations: Migration[] = [
       `);
     },
   },
+  {
+    version: 2,
+    async up(db: SQLiteDatabase): Promise<void> {
+      await db.execAsync(
+        `ALTER TABLE words ADD COLUMN semantic_group TEXT NOT NULL DEFAULT '';`,
+      );
+    },
+  },
 ];
 
 export function getSchemaVersion(): number {

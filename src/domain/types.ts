@@ -16,6 +16,8 @@ export type PartOfSpeech =
 export interface DictionaryEntry {
   id: string;
   key: string | null;
+  /** Смысловая группа для подбора дистракторов (например, `home`, `movement`). */
+  group: string;
   english: string;
   transcription: string;
   russian: string;

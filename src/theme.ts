@@ -11,6 +11,7 @@ export const colors = {
   buttonText: '#1B1B1F',
   white: '#FFFFFF',
   danger: '#D93025',
+  success: '#2E9B5F',
 } as const;
 
 export const spacing = {

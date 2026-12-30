@@ -1,5 +1,6 @@
+import * as Haptics from 'expo-haptics';
 import * as Speech from 'expo-speech';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -13,13 +14,25 @@ import {
   markWordsLearned,
   pickNextWord,
 } from '../domain/learning';
+import { buildTranslationOptions, shuffle } from '../domain/quiz';
 import type { Answer, WordRecord } from '../domain/types';
+import { MAX_DIFFICULT_SLOTS } from '../domain/types';
 import type { LearningRepository } from '../storage/types';
 import { colors, radius, spacing } from '../theme';
 
 interface StudyScreenProps {
   repository: LearningRepository;
   onExit: () => void;
+}
+
+interface RepetitionState {
+  memorizeOrder: WordRecord[];
+  quizOrder: WordRecord[];
+  stage: 'memorize' | 'quiz';
+  index: number;
+  options: WordRecord[];
+  wrongIds: string[];
+  correctId: string | null;
 }
 
 export function StudyScreen({ repository, onExit }: StudyScreenProps) {
@@ -31,8 +44,8 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
   const [revealed, setRevealed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [memorizeWords, setMemorizeWords] = useState<WordRecord[] | null>(null);
-  const [memorizeIndex, setMemorizeIndex] = useState(0);
+  const [repetition, setRepetition] = useState<RepetitionState | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -56,6 +69,7 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
     void load();
     return () => {
       cancelled = true;
+      if (timerRef.current) clearTimeout(timerRef.current);
       void Speech.stop();
     };
   }, [repository]);
@@ -77,17 +91,47 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
   function startMemorize(updatedWords: readonly WordRecord[]): void {
     const list = difficultWords(updatedWords);
     if (list.length === 0) return;
-    setMemorizeWords(list);
-    setMemorizeIndex(0);
+    setRepetition({
+      memorizeOrder: shuffle(list),
+      quizOrder: shuffle(list),
+      stage: 'memorize',
+      index: 0,
+      options: [],
+      wrongIds: [],
+      correctId: null,
+    });
     setRevealed(false);
   }
 
-  function handleContinue(): void {
-    if (!memorizeWords) return;
+  function handleContinueMemorize(): void {
+    if (!repetition || repetition.stage !== 'memorize') return;
     void Speech.stop();
-    const nextIndex = memorizeIndex + 1;
-    if (nextIndex >= memorizeWords.length) {
-      const learnedIds = memorizeWords.map((word) => word.id);
+    const nextIndex = repetition.index + 1;
+
+    if (nextIndex >= repetition.memorizeOrder.length) {
+      const first = repetition.quizOrder[0];
+      if (!first) {
+        setRepetition(null);
+        return;
+      }
+      setRepetition({
+        ...repetition,
+        stage: 'quiz',
+        index: 0,
+        options: buildTranslationOptions(first, words ?? repetition.quizOrder),
+        wrongIds: [],
+        correctId: null,
+      });
+    } else {
+      setRepetition({ ...repetition, index: nextIndex });
+    }
+  }
+
+  function advanceQuiz(rep: RepetitionState): void {
+    const nextIndex = rep.index + 1;
+
+    if (nextIndex >= rep.quizOrder.length) {
+      const learnedIds = rep.quizOrder.map((word) => word.id);
       void repository.markWordsLearned(learnedIds).catch((error) => {
         console.error('[StudyScreen] mark memorized words failed', error);
       });
@@ -97,10 +141,52 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
       setDifficultIds((previous) =>
         previous.filter((id) => !learnedIds.includes(id)),
       );
-      setMemorizeWords(null);
-      setMemorizeIndex(0);
-    } else {
-      setMemorizeIndex(nextIndex);
+      setRepetition(null);
+      return;
+    }
+
+    const nextWord = rep.quizOrder[nextIndex];
+    if (!nextWord) {
+      setRepetition(null);
+      return;
+    }
+
+    setRepetition({
+      ...rep,
+      index: nextIndex,
+      options: buildTranslationOptions(nextWord, words ?? rep.quizOrder),
+      wrongIds: [],
+      correctId: null,
+    });
+  }
+
+  function handleQuizOption(option: WordRecord): void {
+    if (!repetition || repetition.stage !== 'quiz' || repetition.correctId) return;
+    const current = repetition.quizOrder[repetition.index];
+    if (!current) return;
+
+    if (option.id === current.id) {
+      void Speech.stop();
+      const snapshot = repetition;
+      setRepetition({ ...repetition, correctId: option.id, wrongIds: [] });
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => {
+        timerRef.current = null;
+        advanceQuiz(snapshot);
+      }, 450);
+      return;
+    }
+
+    if (!repetition.wrongIds.includes(option.id)) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(
+        (error) => {
+          console.error('[StudyScreen] haptics failed', error);
+        },
+      );
+      setRepetition({
+        ...repetition,
+        wrongIds: [...repetition.wrongIds, option.id],
+      });
     }
   }
 
@@ -154,9 +240,12 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
     );
   }
 
-  const memorizeWord = memorizeWords?.[memorizeIndex];
-  const isMemorize = memorizeWord !== undefined;
-  const displayedWord = memorizeWord ?? currentWord;
+  const repetitionWord = repetition
+    ? repetition.stage === 'memorize'
+      ? repetition.memorizeOrder[repetition.index]
+      : repetition.quizOrder[repetition.index]
+    : undefined;
+  const displayedWord = repetitionWord ?? currentWord;
 
   if (!displayedWord) {
     return (
@@ -173,8 +262,29 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
     );
   }
 
+  const isMemorize = repetition?.stage === 'memorize';
+  const isQuiz = repetition?.stage === 'quiz';
   const partOfSpeech = t(`partOfSpeech.${displayedWord.partOfSpeech}`);
   const cardRevealed = isMemorize || revealed;
+
+  const headerTitle = isQuiz
+    ? t('study.selectTranslation')
+    : isMemorize
+      ? t('study.memorizeTitle')
+      : t('study.newCard');
+
+  const segments = repetition
+    ? {
+        total: repetition.memorizeOrder.length + repetition.quizOrder.length,
+        filled:
+          repetition.stage === 'memorize'
+            ? repetition.index
+            : repetition.memorizeOrder.length + repetition.index,
+      }
+    : {
+        total: MAX_DIFFICULT_SLOTS,
+        filled: filledSegments(difficultIds.length),
+      };
 
   return (
     <View style={styles.container}>
@@ -190,16 +300,80 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
           <BackIcon size={26} color={colors.pink} />
         </Pressable>
         <Text style={styles.headerTitle} testID="study-header">
-          {isMemorize ? t('study.memorizeTitle') : t('study.newCard')}
+          {headerTitle}
         </Text>
       </View>
 
       <View style={styles.segments}>
-        <ProgressSegments filled={filledSegments(difficultIds.length)} />
+        <ProgressSegments filled={segments.filled} total={segments.total} />
       </View>
 
       <View style={styles.card}>
-        {!cardRevealed ? (
+        {isQuiz && repetition ? (
+          <View style={styles.quizBody}>
+            <View style={styles.spacerLarge} />
+
+            <View style={styles.revealedTop}>
+              <Text style={styles.englishWord} testID="card-english">
+                {displayedWord.english}
+              </Text>
+              <Text style={styles.transcription} testID="card-transcription">
+                {displayedWord.transcription}
+              </Text>
+            </View>
+
+            <View style={styles.spacerSmall} />
+
+            <Pressable
+              testID="audio-button"
+              accessibilityRole="button"
+              accessibilityLabel={t('study.audio')}
+              onPress={() => speakWord(displayedWord)}
+              style={({ pressed }) => [
+                styles.audioButton,
+                pressed && styles.audioButtonPressed,
+              ]}
+            >
+              <SpeakerIcon size={60} color={colors.white} />
+            </Pressable>
+
+            <View style={styles.spacerSmall} />
+
+            <View style={styles.optionsGrid}>
+              {repetition.options.map((option) => {
+                const isWrong = repetition.wrongIds.includes(option.id);
+                const isCorrect = repetition.correctId === option.id;
+                return (
+                  <Pressable
+                    key={option.id}
+                    testID={`option-${option.id}`}
+                    accessibilityRole="button"
+                    disabled={repetition.correctId !== null}
+                    onPress={() => handleQuizOption(option)}
+                    style={({ pressed }) => [
+                      styles.optionButton,
+                      isWrong && styles.optionWrong,
+                      isCorrect && styles.optionCorrect,
+                      pressed && !isWrong && !isCorrect && styles.grayButtonPressed,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.optionText,
+                        (isWrong || isCorrect) && styles.optionTextActive,
+                      ]}
+                      numberOfLines={2}
+                    >
+                      {option.russian}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <View style={styles.spacerSmall} />
+          </View>
+        ) : !cardRevealed ? (
           <View style={styles.faceCenter}>
             <Text style={styles.russianWord} testID="card-russian">
               {displayedWord.russian}
@@ -245,64 +419,66 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
           </View>
         )}
 
-        <View style={styles.actions}>
-          {isMemorize ? (
-            <Pressable
-              testID="continue-button"
-              accessibilityRole="button"
-              onPress={handleContinue}
-              style={({ pressed }) => [
-                styles.grayButton,
-                pressed && styles.grayButtonPressed,
-              ]}
-            >
-              <Text style={styles.grayButtonText}>{t('study.continue')}</Text>
-            </Pressable>
-          ) : !revealed ? (
-            <Pressable
-              testID="show-button"
-              accessibilityRole="button"
-              onPress={() => setRevealed(true)}
-              style={({ pressed }) => [
-                styles.grayButton,
-                pressed && styles.grayButtonPressed,
-              ]}
-            >
-              <Text style={styles.grayButtonText}>{t('study.show')}</Text>
-            </Pressable>
-          ) : (
-            <View style={styles.actionsRow}>
+        {!isQuiz && (
+          <View style={styles.actions}>
+            {isMemorize ? (
               <Pressable
-                testID="remember-button"
+                testID="continue-button"
                 accessibilityRole="button"
-                disabled={busy}
-                onPress={() => void handleAnswer('remember')}
+                onPress={handleContinueMemorize}
                 style={({ pressed }) => [
-                  styles.answerButton,
-                  (pressed || busy) && styles.grayButtonPressed,
+                  styles.grayButton,
+                  pressed && styles.grayButtonPressed,
                 ]}
               >
-                <Text style={styles.grayButtonText} numberOfLines={1}>
-                  {t('study.remember')}
-                </Text>
+                <Text style={styles.grayButtonText}>{t('study.continue')}</Text>
               </Pressable>
+            ) : !revealed ? (
               <Pressable
-                testID="forget-button"
+                testID="show-button"
                 accessibilityRole="button"
-                disabled={busy}
-                onPress={() => void handleAnswer('forget')}
+                onPress={() => setRevealed(true)}
                 style={({ pressed }) => [
-                  styles.answerButton,
-                  (pressed || busy) && styles.grayButtonPressed,
+                  styles.grayButton,
+                  pressed && styles.grayButtonPressed,
                 ]}
               >
-                <Text style={styles.grayButtonText} numberOfLines={1}>
-                  {t('study.forget')}
-                </Text>
+                <Text style={styles.grayButtonText}>{t('study.show')}</Text>
               </Pressable>
-            </View>
-          )}
-        </View>
+            ) : (
+              <View style={styles.actionsRow}>
+                <Pressable
+                  testID="remember-button"
+                  accessibilityRole="button"
+                  disabled={busy}
+                  onPress={() => void handleAnswer('remember')}
+                  style={({ pressed }) => [
+                    styles.answerButton,
+                    (pressed || busy) && styles.grayButtonPressed,
+                  ]}
+                >
+                  <Text style={styles.grayButtonText} numberOfLines={1}>
+                    {t('study.remember')}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  testID="forget-button"
+                  accessibilityRole="button"
+                  disabled={busy}
+                  onPress={() => void handleAnswer('forget')}
+                  style={({ pressed }) => [
+                    styles.answerButton,
+                    (pressed || busy) && styles.grayButtonPressed,
+                  ]}
+                >
+                  <Text style={styles.grayButtonText} numberOfLines={1}>
+                    {t('study.forget')}
+                  </Text>
+                </Pressable>
+              </View>
+            )}
+          </View>
+        )}
       </View>
     </View>
   );
@@ -364,6 +540,10 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
   },
+  quizBody: {
+    flex: 1,
+    alignItems: 'center',
+  },
   revealedTop: {
     alignItems: 'center',
   },
@@ -412,6 +592,37 @@ const styles = StyleSheet.create({
   },
   audioButtonPressed: {
     backgroundColor: colors.pinkPressed,
+  },
+  optionsGrid: {
+    width: '100%',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    rowGap: spacing.sm,
+  },
+  optionButton: {
+    width: '48.5%',
+    height: 56,
+    borderRadius: radius.button,
+    backgroundColor: colors.button,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xs,
+  },
+  optionWrong: {
+    backgroundColor: colors.danger,
+  },
+  optionCorrect: {
+    backgroundColor: colors.success,
+  },
+  optionText: {
+    fontSize: 17,
+    fontWeight: '500',
+    color: colors.buttonText,
+    textAlign: 'center',
+  },
+  optionTextActive: {
+    color: colors.white,
   },
   actions: {
     marginTop: 'auto',

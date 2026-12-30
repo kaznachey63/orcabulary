@@ -5,12 +5,13 @@ import { colors, radius, spacing } from '../theme';
 
 interface ProgressSegmentsProps {
   filled: number;
+  total?: number;
 }
 
-export function ProgressSegments({ filled }: ProgressSegmentsProps) {
+export function ProgressSegments({ filled, total = MAX_DIFFICULT_SLOTS }: ProgressSegmentsProps) {
   return (
     <View style={styles.row} testID="progress-segments">
-      {Array.from({ length: MAX_DIFFICULT_SLOTS }, (_, index) => (
+      {Array.from({ length: total }, (_, index) => (
         <View
           key={index}
           testID={`progress-segment-${index}`}

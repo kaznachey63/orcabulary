@@ -11,6 +11,7 @@ const DB_NAME = 'orcabulary.db';
 interface WordRow {
   id: string;
   key: string | null;
+  semantic_group: string;
   english: string;
   transcription: string;
   russian: string;
@@ -51,10 +52,11 @@ export function createSqliteRepository(): LearningRepository {
       await database.withTransactionAsync(async () => {
         for (const [index, entry] of dictionary.entries()) {
           await database.runAsync(
-            `INSERT INTO words (id, key, position, english, transcription, russian, part_of_speech)
-             VALUES (?, ?, ?, ?, ?, ?, ?)
+            `INSERT INTO words (id, key, position, semantic_group, english, transcription, russian, part_of_speech)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
              ON CONFLICT(key) DO UPDATE SET
                position = excluded.position,
+               semantic_group = excluded.semantic_group,
                english = excluded.english,
                transcription = excluded.transcription,
                russian = excluded.russian,
@@ -63,6 +65,7 @@ export function createSqliteRepository(): LearningRepository {
               entry.id,
               entry.key,
               index,
+              entry.group,
               entry.english,
               entry.transcription,
               entry.russian,
@@ -76,7 +79,7 @@ export function createSqliteRepository(): LearningRepository {
     async getWords(): Promise<WordRecord[]> {
       const database = await getDb();
       const rows = await database.getAllAsync<WordRow>(
-        `SELECT w.id, w.key, w.english, w.transcription, w.russian, w.part_of_speech,
+        `SELECT w.id, w.key, w.semantic_group, w.english, w.transcription, w.russian, w.part_of_speech,
                 COALESCE(p.status, 'new') AS status,
                 p.difficult_at AS difficult_at
          FROM words w
@@ -86,6 +89,7 @@ export function createSqliteRepository(): LearningRepository {
       return rows.map((row) => ({
         id: row.id,
         key: row.key,
+        group: row.semantic_group,
         english: row.english,
         transcription: row.transcription,
         russian: row.russian,
