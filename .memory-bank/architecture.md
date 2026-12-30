@@ -28,6 +28,7 @@
 - `src/screens/HomeScreen.tsx` — главный экран: одна розовая кнопка «Начать изучать».
 - `src/screens/StudyScreen.tsx` — учебный поток: сегменты, карточка, «Показать», «Помню»/«Не помню», алерт на 5 словах.
 - `src/components/ProgressSegments.tsx` — 5 сегментов-индикаторов.
+- `src/components/SpeakerIcon.tsx` — векторная иконка динамика (`react-native-svg`) для кнопки озвучки.
 - `src/domain/types.ts` — типы (`PartOfSpeech`, `DictionaryEntry`, `WordStatus`, `WordRecord`, `WordProgress`, `ReviewEvent`, `Answer`) и константа `MAX_DIFFICULT_SLOTS = 5`.
 - `src/domain/learning.ts` — чистая логика: `pickNextWord`, `markWordLearned`, `markWordDifficult`, `difficultWordIds`, `filledSegments`, `applyAnswer`.
 - `src/storage/types.ts` — интерфейс `LearningRepository` (`init`, `getWords`, `getDifficultWordIds`, `recordAnswer`, `getReviewEvents`).
@@ -48,7 +49,8 @@
 ## 5. Принятые решения
 
 - i18n с самого начала: все строки интерфейса через слой переводов; первый язык — русский.
-- Аудио — TTS на устройстве (`expo-speech`, `en-US`, rate 0.9); перед озвучкой `Speech.stop()`, остановка при ответе и уходе с экрана.
+- Аудио — TTS на устройстве (`expo-speech`, `en-US`, rate 0.9); перед озвучкой `Speech.stop()`, остановка при ответе и уходе с экрана. Иконка кнопки — SVG (`react-native-svg`), а не эмодзи.
+- Раскрытая карточка: вертикальные промежутки через flex-распорки `spacerLarge:flex 2` (снаружи) и `spacerSmall:flex 1` (между словами и кнопкой) — слова прижаты ближе к кнопке, масштабируется под любой экран.
 - Встроенный словарь 100 английских слов (слово, транскрипция, перевод, часть речи).
 - Хранение: контент (`words`) отделён от прогресса (`word_progress`); «Не помню» — статус `difficult` в `word_progress` (не отдельная таблица); журнал ответов — `review_events`. UUID везде как id + `words.key` (`en:<english>`, UNIQUE) для обновления контента, миграции с `PRAGMA user_version`. `expo-crypto` — для `randomUUID()`.
 - Сессия идёт по порядку словаря среди слов со статусом `new`; `learned` и `difficult` в основном потоке не показываются.

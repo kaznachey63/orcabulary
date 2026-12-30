@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ProgressSegments } from '../components/ProgressSegments';
+import { SpeakerIcon } from '../components/SpeakerIcon';
 import { applyAnswer, filledSegments, pickNextWord } from '../domain/learning';
 import type { Answer, WordRecord } from '../domain/types';
 import type { LearningRepository } from '../storage/types';
@@ -146,7 +147,9 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
             <Text style={styles.partOfSpeech}>{partOfSpeech}</Text>
           </View>
         ) : (
-          <>
+          <View style={styles.revealedBody}>
+            <View style={styles.spacerLarge} />
+
             <View style={styles.revealedTop}>
               <Text style={styles.englishWord} testID="card-english">
                 {currentWord.english}
@@ -156,26 +159,30 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
               </Text>
             </View>
 
-            <View style={styles.revealedMiddle}>
-              <Pressable
-                testID="audio-button"
-                accessibilityRole="button"
-                accessibilityLabel={t('study.audio')}
-                onPress={speakCurrentWord}
-                style={({ pressed }) => [
-                  styles.audioButton,
-                  pressed && styles.audioButtonPressed,
-                ]}
-              >
-                <Text style={styles.audioIcon}>🔊</Text>
-              </Pressable>
-            </View>
+            <View style={styles.spacerSmall} />
+
+            <Pressable
+              testID="audio-button"
+              accessibilityRole="button"
+              accessibilityLabel={t('study.audio')}
+              onPress={speakCurrentWord}
+              style={({ pressed }) => [
+                styles.audioButton,
+                pressed && styles.audioButtonPressed,
+              ]}
+            >
+              <SpeakerIcon size={46} color={colors.white} />
+            </Pressable>
+
+            <View style={styles.spacerSmall} />
 
             <View style={styles.revealedBottom}>
               <Text style={styles.russianWord}>{currentWord.russian}</Text>
               <Text style={styles.partOfSpeech}>{partOfSpeech}</Text>
             </View>
-          </>
+
+            <View style={styles.spacerLarge} />
+          </View>
         )}
 
         <View style={styles.actions}>
@@ -267,18 +274,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  revealedTop: {
-    alignItems: 'center',
-    paddingTop: spacing.xl,
-  },
-  revealedMiddle: {
+  revealedBody: {
     flex: 1,
     alignItems: 'center',
-    justifyContent: 'center',
+  },
+  revealedTop: {
+    alignItems: 'center',
   },
   revealedBottom: {
     alignItems: 'center',
-    marginBottom: spacing.xl + spacing.lg,
+  },
+  spacerLarge: {
+    flex: 2,
+  },
+  spacerSmall: {
+    flex: 1,
   },
   russianWord: {
     fontSize: 34,
@@ -314,9 +324,6 @@ const styles = StyleSheet.create({
   },
   audioButtonPressed: {
     backgroundColor: colors.pinkPressed,
-  },
-  audioIcon: {
-    fontSize: 44,
   },
   actions: {
     marginTop: 'auto',
