@@ -68,7 +68,8 @@ export function TypeStage({ taskId, word, onSolved }: TypeStageProps) {
 
   function handleChange(next: string): void {
     if (solvedRef.current) return;
-    applyValue(next, hintUsed);
+    // Клавиатура email-адреса (без строки предсказаний), поэтому оставляем только латинские буквы.
+    applyValue(next.replace(/[^a-zA-Z]/g, '').toLowerCase(), hintUsed);
   }
 
   function handleHint(): void {
@@ -115,7 +116,7 @@ export function TypeStage({ taskId, word, onSolved }: TypeStageProps) {
             smartInsertDelete={false}
             autoComplete="off"
             textContentType="none"
-            keyboardType="ascii-capable"
+            keyboardType="email-address"
             style={[styles.input, solved && styles.inputCorrect]}
           />
         </View>

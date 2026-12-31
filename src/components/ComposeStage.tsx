@@ -300,6 +300,9 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     justifyContent: 'center',
     gap: LETTER_GAP,
+    alignContent: 'flex-start',
+    // Резервируем место под второй ряд, чтобы раскладка не прыгала на словах из ≤5 букв.
+    minHeight: LETTER_SIZE * 2 + LETTER_GAP,
   },
   letterButton: {
     backgroundColor: colors.button,

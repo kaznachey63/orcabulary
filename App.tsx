@@ -2,11 +2,14 @@ import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
   AppState,
+  Easing,
   PanResponder,
   SafeAreaView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import type { ReactNode } from 'react';
@@ -30,7 +33,7 @@ const EDGE_SWIPE_WIDTH = 24;
 const EDGE_SWIPE_DISTANCE = 60;
 const TIME_FLUSH_INTERVAL_MS = 5000;
 
-/** Свайп от левого края экрана вправо — «назад» (выход из открытого экрана). */
+/** Свайп от левого края экрана вправо — плавный «назад», как в iOS. */
 function EdgeSwipeBack({
   onBack,
   children,
@@ -38,8 +41,12 @@ function EdgeSwipeBack({
   onBack: () => void;
   children: ReactNode;
 }) {
+  const { width: screenWidth } = useWindowDimensions();
+  const widthRef = useRef(screenWidth);
+  widthRef.current = screenWidth;
   const onBackRef = useRef(onBack);
   onBackRef.current = onBack;
+  const translateX = useRef(new Animated.Value(0)).current;
 
   const panResponder = useRef(
     PanResponder.create({
@@ -47,23 +54,54 @@ function EdgeSwipeBack({
         event.nativeEvent.pageX <= EDGE_SWIPE_WIDTH,
       onMoveShouldSetPanResponder: (_event, gesture) =>
         gesture.x0 <= EDGE_SWIPE_WIDTH &&
-        gesture.dx > 12 &&
+        gesture.dx > 8 &&
         Math.abs(gesture.dx) > Math.abs(gesture.dy),
+      onPanResponderMove: (_event, gesture) => {
+        translateX.setValue(
+          Math.max(0, Math.min(widthRef.current, gesture.dx)),
+        );
+      },
       onPanResponderRelease: (_event, gesture) => {
-        if (
-          gesture.dx >= EDGE_SWIPE_DISTANCE &&
-          Math.abs(gesture.dx) > Math.abs(gesture.dy)
-        ) {
-          onBackRef.current();
+        const shouldClose =
+          gesture.dx >= Math.min(EDGE_SWIPE_DISTANCE, widthRef.current * 0.25) ||
+          gesture.vx > 0.4;
+        if (shouldClose) {
+          Animated.timing(translateX, {
+            toValue: widthRef.current,
+            duration: 220,
+            easing: Easing.out(Easing.cubic),
+            useNativeDriver: true,
+          }).start(() => {
+            translateX.setValue(0);
+            onBackRef.current();
+          });
+        } else {
+          Animated.spring(translateX, {
+            toValue: 0,
+            speed: 16,
+            bounciness: 0,
+            useNativeDriver: true,
+          }).start();
         }
+      },
+      onPanResponderTerminate: () => {
+        Animated.spring(translateX, {
+          toValue: 0,
+          speed: 16,
+          bounciness: 0,
+          useNativeDriver: true,
+        }).start();
       },
     }),
   ).current;
 
   return (
-    <View style={styles.flex} {...panResponder.panHandlers}>
+    <Animated.View
+      style={[styles.flex, { transform: [{ translateX }] }]}
+      {...panResponder.panHandlers}
+    >
       {children}
-    </View>
+    </Animated.View>
   );
 }
 

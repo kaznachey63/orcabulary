@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import * as Speech from 'expo-speech';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BackIcon } from '../components/BackIcon';
 import { ComposeStage } from '../components/ComposeStage';
@@ -94,6 +94,7 @@ export function StudyScreen({
   const [repetition, setRepetition] = useState<RepetitionState | null>(null);
   const [summary, setSummary] = useState<WordRecord[] | null>(null);
   const [detailWord, setDetailWord] = useState<WordRecord | null>(null);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wrongTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -164,6 +165,19 @@ export function StudyScreen({
       void Speech.stop();
     };
   }, [repository]);
+
+  useEffect(() => {
+    const showSub = Keyboard.addListener('keyboardWillShow', (event) => {
+      setKeyboardHeight(event.endCoordinates.height);
+    });
+    const hideSub = Keyboard.addListener('keyboardWillHide', () => {
+      setKeyboardHeight(0);
+    });
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   function speakWord(word: WordRecord | undefined): void {
     if (!word) return;
@@ -639,9 +653,11 @@ export function StudyScreen({
       };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    <View
+      style={[
+        styles.container,
+        keyboardHeight > 0 && { paddingBottom: keyboardHeight },
+      ]}
     >
       <View style={styles.header}>
         <Pressable
@@ -846,7 +862,7 @@ export function StudyScreen({
           </View>
         )}
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
