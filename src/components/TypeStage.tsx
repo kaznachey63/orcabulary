@@ -101,7 +101,7 @@ export function TypeStage({ taskId, word, onSolved }: TypeStageProps) {
               pressed && styles.grayButtonPressed,
             ]}
           >
-            <LightbulbIcon size={28} color={colors.text} />
+            <LightbulbIcon size={22} color={colors.text} />
           </Pressable>
 
           <TextInput
@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
     width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: spacing.md,
   },
   iconButton: {
     width: 52,
@@ -172,6 +172,7 @@ const styles = StyleSheet.create({
     height: 52,
     borderBottomWidth: 1,
     borderBottomColor: colors.pink,
+    marginLeft: spacing.sm,
     fontSize: 30,
     fontWeight: '400',
     color: colors.buttonText,
