@@ -45,6 +45,15 @@ export interface WordProgress {
 
 export type Answer = 'remember' | 'forget';
 
+/** Этапы усиленной репетиции. */
+export type RepetitionStage = 'memorize' | 'quiz' | 'compose' | 'type';
+
+/** Сохранённая сессия усиленной репетиции (возобновляется с начала этапа). */
+export interface RepetitionSession {
+  stage: RepetitionStage;
+  wordIds: string[];
+}
+
 /** Событие ответа пользователя (журнал только на добавление). */
 export interface ReviewEvent {
   id: string;

@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import * as Speech from 'expo-speech';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BackIcon } from '../components/BackIcon';
 import { ComposeStage } from '../components/ComposeStage';
@@ -23,7 +23,11 @@ import {
   pickNextWord,
 } from '../domain/learning';
 import { buildTranslationOptions, shuffle } from '../domain/quiz';
-import type { Answer, WordRecord } from '../domain/types';
+import type {
+  Answer,
+  RepetitionStage,
+  WordRecord,
+} from '../domain/types';
 import { MAX_DIFFICULT_SLOTS } from '../domain/types';
 import type { LearningRepository } from '../storage/types';
 import { colors, radius, spacing } from '../theme';
@@ -38,11 +42,38 @@ interface RepetitionState {
   quizOrder: WordRecord[];
   compose: ComposeState | null;
   type: ComposeState | null;
-  stage: 'memorize' | 'quiz' | 'compose' | 'type';
+  stage: RepetitionStage;
   index: number;
   options: WordRecord[];
   wrongIds: string[];
   correctId: string | null;
+}
+
+/** Задержка перед тихим переходом к усиленной репетиции (видно смену состояния). */
+const REPETITION_START_DELAY_MS = 900;
+
+/** Собирает состояние репетиции с начала указанного этапа. */
+function buildRepetitionAtStage(
+  stage: RepetitionStage,
+  group: readonly WordRecord[],
+  allWords: readonly WordRecord[],
+): RepetitionState {
+  const quizOrder = [...group];
+  const first = quizOrder[0];
+  return {
+    memorizeOrder: shuffle(group),
+    quizOrder,
+    compose: stage === 'compose' ? createComposeState(quizOrder) : null,
+    type: stage === 'type' ? createComposeState(quizOrder) : null,
+    stage,
+    index: 0,
+    options:
+      stage === 'quiz' && first
+        ? buildTranslationOptions(first, allWords.length > 0 ? allWords : quizOrder)
+        : [],
+    wrongIds: [],
+    correctId: null,
+  };
 }
 
 export function StudyScreen({ repository, onExit }: StudyScreenProps) {
@@ -65,14 +96,54 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
 
     async function load(): Promise<void> {
       try {
-        const [loadedWords, loadedDifficultIds] = await Promise.all([
+        const [loadedWords, loadedDifficultIds, session] = await Promise.all([
           repository.getWords(),
           repository.getDifficultWordIds(),
+          repository.getRepetitionSession(),
         ]);
         if (cancelled) return;
         setWords(loadedWords);
         setDifficultIds(loadedDifficultIds);
         setCurrentWord(pickNextWord(loadedWords, null));
+
+        if (session) {
+          const byId = new Map(loadedWords.map((word) => [word.id, word]));
+          const group = session.wordIds
+            .map((id) => byId.get(id))
+            .filter(
+              (word): word is WordRecord =>
+                word !== undefined && word.status === 'difficult',
+            );
+          if (group.length > 0) {
+            setRepetition(
+              buildRepetitionAtStage(session.stage, group, loadedWords),
+            );
+          } else {
+            void repository.clearRepetitionSession().catch((error) => {
+              console.error('[StudyScreen] clear stale session failed', error);
+            });
+          }
+        } else if (loadedDifficultIds.length >= MAX_DIFFICULT_SLOTS) {
+          // Сессия не сохранилась (например, приложение закрыли сразу после 5-го «Не помню»),
+          // но группа уже набрана — сразу встречаем усиленную репетицию.
+          const list = difficultWords(loadedWords);
+          if (list.length > 0) {
+            const state = buildRepetitionAtStage(
+              'memorize',
+              shuffle(list),
+              loadedWords,
+            );
+            void repository
+              .saveRepetitionSession(
+                'memorize',
+                state.quizOrder.map((word) => word.id),
+              )
+              .catch((error) => {
+                console.error('[StudyScreen] save repetition session failed', error);
+              });
+            setRepetition(state);
+          }
+        }
       } catch (error) {
         console.error('[StudyScreen] load failed', error);
         if (!cancelled) setFailed(true);
@@ -102,20 +173,26 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
       });
   }
 
+  function persistSession(
+    stage: RepetitionStage,
+    order: readonly WordRecord[],
+  ): void {
+    void repository
+      .saveRepetitionSession(
+        stage,
+        order.map((word) => word.id),
+      )
+      .catch((error) => {
+        console.error('[StudyScreen] save repetition session failed', error);
+      });
+  }
+
   function startMemorize(updatedWords: readonly WordRecord[]): void {
     const list = difficultWords(updatedWords);
     if (list.length === 0) return;
-    setRepetition({
-      memorizeOrder: shuffle(list),
-      quizOrder: shuffle(list),
-      compose: null,
-      type: null,
-      stage: 'memorize',
-      index: 0,
-      options: [],
-      wrongIds: [],
-      correctId: null,
-    });
+    const state = buildRepetitionAtStage('memorize', shuffle(list), updatedWords);
+    persistSession('memorize', state.quizOrder);
+    setRepetition(state);
     setRevealed(false);
   }
 
@@ -130,6 +207,7 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
         setRepetition(null);
         return;
       }
+      persistSession('quiz', repetition.quizOrder);
       setRepetition({
         ...repetition,
         stage: 'quiz',
@@ -149,6 +227,7 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
     const nextIndex = rep.index + 1;
 
     if (nextIndex >= rep.quizOrder.length) {
+      persistSession('compose', rep.quizOrder);
       setRepetition({
         ...rep,
         stage: 'compose',
@@ -183,6 +262,9 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
     void repository.markWordsLearned(learnedIds).catch((error) => {
       console.error('[StudyScreen] mark memorized words failed', error);
     });
+    void repository.clearRepetitionSession().catch((error) => {
+      console.error('[StudyScreen] clear repetition session failed', error);
+    });
     setWords((previous) =>
       previous ? markWordsLearned(previous, learnedIds) : previous,
     );
@@ -205,6 +287,7 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
     }
     const next = completeComposeTask(repetition.compose, usedHint);
     if (next.tasks.length === 0) {
+      persistSession('type', repetition.quizOrder);
       setRepetition({
         ...repetition,
         stage: 'type',
@@ -296,9 +379,13 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
     setBusy(false);
 
     if (result.reachedThreshold) {
-      Alert.alert(t('study.enhancedTitle'), t('study.enhancedMessage'), [
-        { text: t('study.ok'), onPress: () => startMemorize(result.words) },
-      ]);
+      // Тихий переход: без алерта, с небольшой задержкой, чтобы было видно смену состояния.
+      if (timerRef.current) clearTimeout(timerRef.current);
+      const wordsForRepetition = result.words;
+      timerRef.current = setTimeout(() => {
+        timerRef.current = null;
+        startMemorize(wordsForRepetition);
+      }, REPETITION_START_DELAY_MS);
     }
   }
 

@@ -172,6 +172,24 @@ export const migrations: Migration[] = [
       `);
     },
   },
+  {
+    // Сессия усиленной репетиции (этап + слова) для возобновления после выхода/закрытия.
+    // Dev-режим: заодно сбрасываем прогресс.
+    version: 15,
+    async up(db: SQLiteDatabase): Promise<void> {
+      await db.execAsync(`
+        CREATE TABLE IF NOT EXISTS repetition_session (
+          id INTEGER PRIMARY KEY CHECK (id = 1),
+          stage TEXT NOT NULL CHECK (stage IN ('memorize', 'quiz', 'compose', 'type')),
+          word_ids TEXT NOT NULL,
+          updated_at INTEGER NOT NULL
+        );
+        DELETE FROM review_events;
+        DELETE FROM word_progress;
+        DELETE FROM repetition_session;
+      `);
+    },
+  },
 ];
 
 export function getSchemaVersion(): number {

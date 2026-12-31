@@ -2,7 +2,14 @@ import { randomUUID } from 'expo-crypto';
 import * as SQLite from 'expo-sqlite';
 
 import { dictionary } from '../data/dictionary';
-import type { Answer, PartOfSpeech, ReviewEvent, WordRecord } from '../domain/types';
+import type {
+  Answer,
+  PartOfSpeech,
+  RepetitionSession,
+  RepetitionStage,
+  ReviewEvent,
+  WordRecord,
+} from '../domain/types';
 import type { LearningRepository } from './types';
 import { runMigrations } from './migrations';
 
@@ -29,6 +36,11 @@ interface EventRow {
   word_id: string;
   answer: string;
   created_at: number;
+}
+
+interface SessionRow {
+  stage: string;
+  word_ids: string;
 }
 
 export function createSqliteRepository(): LearningRepository {
@@ -182,6 +194,46 @@ export function createSqliteRepository(): LearningRepository {
         answer: row.answer as Answer,
         createdAt: row.created_at,
       }));
+    },
+
+    async getRepetitionSession(): Promise<RepetitionSession | null> {
+      const database = await getDb();
+      const row = await database.getFirstAsync<SessionRow>(
+        `SELECT stage, word_ids FROM repetition_session WHERE id = 1`,
+      );
+      if (!row) return null;
+      try {
+        const parsed: unknown = JSON.parse(row.word_ids);
+        if (!Array.isArray(parsed)) return null;
+        const wordIds = parsed.filter(
+          (value): value is string => typeof value === 'string',
+        );
+        return { stage: row.stage as RepetitionStage, wordIds };
+      } catch (error) {
+        console.error('[sqliteRepository] bad repetition session', error);
+        return null;
+      }
+    },
+
+    async saveRepetitionSession(
+      stage: RepetitionStage,
+      wordIds: readonly string[],
+    ): Promise<void> {
+      const database = await getDb();
+      await database.runAsync(
+        `INSERT INTO repetition_session (id, stage, word_ids, updated_at)
+         VALUES (1, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           stage = excluded.stage,
+           word_ids = excluded.word_ids,
+           updated_at = excluded.updated_at`,
+        [stage, JSON.stringify(wordIds), Date.now()],
+      );
+    },
+
+    async clearRepetitionSession(): Promise<void> {
+      const database = await getDb();
+      await database.runAsync(`DELETE FROM repetition_session WHERE id = 1`);
     },
   };
 }

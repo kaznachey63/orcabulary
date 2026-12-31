@@ -1,5 +1,11 @@
 import { dictionary } from '../data/dictionary';
-import type { Answer, ReviewEvent, WordRecord } from '../domain/types';
+import type {
+  Answer,
+  RepetitionSession,
+  RepetitionStage,
+  ReviewEvent,
+  WordRecord,
+} from '../domain/types';
 import type { LearningRepository } from './types';
 
 /**
@@ -15,6 +21,7 @@ export function createMemoryRepository(
   let words: WordRecord[] = entries.map((entry) => ({ ...entry }));
   const events: ReviewEvent[] = [];
   let eventCounter = 0;
+  let session: RepetitionSession | null = null;
 
   return {
     async init(): Promise<void> {
@@ -63,6 +70,21 @@ export function createMemoryRepository(
 
     async getReviewEvents(): Promise<ReviewEvent[]> {
       return events.map((event) => ({ ...event }));
+    },
+
+    async getRepetitionSession(): Promise<RepetitionSession | null> {
+      return session ? { stage: session.stage, wordIds: [...session.wordIds] } : null;
+    },
+
+    async saveRepetitionSession(
+      stage: RepetitionStage,
+      wordIds: readonly string[],
+    ): Promise<void> {
+      session = { stage, wordIds: [...wordIds] };
+    },
+
+    async clearRepetitionSession(): Promise<void> {
+      session = null;
     },
   };
 }
