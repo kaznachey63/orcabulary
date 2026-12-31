@@ -49,9 +49,6 @@ interface RepetitionState {
   correctId: string | null;
 }
 
-/** Задержка перед тихим переходом к усиленной репетиции (видно смену состояния). */
-const REPETITION_START_DELAY_MS = 900;
-
 /** Собирает состояние репетиции с начала указанного этапа. */
 function buildRepetitionAtStage(
   stage: RepetitionStage,
@@ -379,13 +376,8 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
     setBusy(false);
 
     if (result.reachedThreshold) {
-      // Тихий переход: без алерта, с небольшой задержкой, чтобы было видно смену состояния.
-      if (timerRef.current) clearTimeout(timerRef.current);
-      const wordsForRepetition = result.words;
-      timerRef.current = setTimeout(() => {
-        timerRef.current = null;
-        startMemorize(wordsForRepetition);
-      }, REPETITION_START_DELAY_MS);
+      // Тихий и мгновенный переход к усиленной репетиции, без задержки.
+      startMemorize(result.words);
     }
   }
 

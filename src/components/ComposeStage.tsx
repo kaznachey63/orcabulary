@@ -104,13 +104,6 @@ export function ComposeStage({ word, onSpeak, onSolved }: ComposeStageProps) {
   return (
     <View style={styles.body}>
       <View style={styles.top}>
-        <Text style={styles.russianWord} testID="card-russian">
-          {word.russian}
-        </Text>
-        <Text style={styles.partOfSpeech}>
-          {t(`partOfSpeech.${word.partOfSpeech}`)}
-        </Text>
-
         <Pressable
           testID="audio-button"
           accessibilityRole="button"
@@ -250,20 +243,6 @@ const styles = StyleSheet.create({
     width: '100%',
     alignItems: 'center',
     justifyContent: 'flex-end',
-  },
-  russianWord: {
-    fontSize: 42,
-    fontWeight: '400',
-    color: colors.text,
-    textAlign: 'center',
-  },
-  partOfSpeech: {
-    marginTop: spacing.xs,
-    marginBottom: spacing.md,
-    fontSize: 20,
-    fontWeight: '400',
-    color: colors.textMuted,
-    textAlign: 'center',
   },
   audioButton: {
     width: 92,
