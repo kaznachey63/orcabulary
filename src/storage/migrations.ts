@@ -142,6 +142,16 @@ export const migrations: Migration[] = [
       `);
     },
   },
+  {
+    // Dev-режим: сброс прогресса перед проверкой палитры букв и подсказок клавиатуры (31.12.2026).
+    version: 12,
+    async up(db: SQLiteDatabase): Promise<void> {
+      await db.execAsync(`
+        DELETE FROM review_events;
+        DELETE FROM word_progress;
+      `);
+    },
+  },
 ];
 
 export function getSchemaVersion(): number {

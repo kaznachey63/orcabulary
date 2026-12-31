@@ -242,8 +242,7 @@ const styles = StyleSheet.create({
     flex: 2,
     width: '100%',
     alignItems: 'center',
-    justifyContent: 'flex-start',
-    paddingTop: spacing.sm,
+    justifyContent: 'flex-end',
   },
   audioButton: {
     width: 92,
