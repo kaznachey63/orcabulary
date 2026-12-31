@@ -26,6 +26,7 @@ interface SegmentedControlProps<T extends string | number> {
 }
 
 const PADDING = 4;
+const DRAG_THRESHOLD = 6;
 
 export function SegmentedControl<T extends string | number>({
   options,
@@ -36,6 +37,11 @@ export function SegmentedControl<T extends string | number>({
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const [trackWidth, setTrackWidth] = useState(0);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const viewRef = useRef<any>(null);
+  const originXRef = useRef(0);
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+
   const selectedIndex = Math.max(
     0,
     options.findIndex((option) => option.value === value),
@@ -43,10 +49,8 @@ export function SegmentedControl<T extends string | number>({
   const selectedIndexRef = useRef(selectedIndex);
   selectedIndexRef.current = selectedIndex;
 
-  const segmentWidth = trackWidth > 0 ? (trackWidth - PADDING * 2) / options.length : 0;
-  const translateX = useRef(new Animated.Value(0)).current;
-  const scale = useRef(new Animated.Value(1)).current;
-
+  const segmentWidth =
+    trackWidth > 0 ? (trackWidth - PADDING * 2) / options.length : 0;
   const segWidthRef = useRef(segmentWidth);
   segWidthRef.current = segmentWidth;
   const optionsRef = useRef(options);
@@ -54,9 +58,14 @@ export function SegmentedControl<T extends string | number>({
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
 
+  const translateX = useRef(new Animated.Value(0)).current;
+  const scale = useRef(new Animated.Value(1)).current;
+  const currentXRef = useRef(0);
+  const draggingRef = useRef(false);
+
   // Анимируем ползунок к выбранному значению (в т.ч. после тапа).
   useEffect(() => {
-    if (segmentWidth <= 0) return;
+    if (segmentWidth <= 0 || draggingRef.current) return;
     Animated.timing(translateX, {
       toValue: selectedIndex * segmentWidth,
       duration: 180,
@@ -66,32 +75,52 @@ export function SegmentedControl<T extends string | number>({
 
   function handleLayout(event: LayoutChangeEvent): void {
     setTrackWidth(event.nativeEvent.layout.width);
+    viewRef.current?.measureInWindow?.((x: number) => {
+      originXRef.current = x;
+    });
   }
 
-  function settle(dx: number): void {
+  function indexFromPageX(pageX: number): number {
+    const width = segWidthRef.current;
+    const count = optionsRef.current.length;
+    if (width <= 0) return selectedIndexRef.current;
+    const raw = (pageX - originXRef.current - PADDING) / width;
+    return Math.max(0, Math.min(count - 1, Math.floor(raw)));
+  }
+
+  function settle(finalPageX: number): void {
     const width = segWidthRef.current;
     if (width <= 0) return;
     const opts = optionsRef.current;
-    const start = selectedIndexRef.current;
-    const target = Math.max(
-      0,
-      Math.min(opts.length - 1, Math.round(start + dx / width)),
-    );
+    const count = opts.length;
+    const raw = (finalPageX - originXRef.current - PADDING) / width;
+    const clamped = Math.max(0, Math.min(count - 1, Math.round(raw)));
     Animated.timing(translateX, {
-      toValue: target * width,
+      toValue: clamped * width,
       duration: 160,
       useNativeDriver: true,
     }).start();
-    const option = opts[target];
-    if (option && target !== start) onChangeRef.current(option.value);
+    const option = opts[clamped];
+    if (option && option.value !== opts[selectedIndexRef.current]?.value) {
+      onChangeRef.current(option.value);
+    }
   }
 
   const panResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => false,
       onMoveShouldSetPanResponderCapture: (_event, gesture) =>
-        Math.abs(gesture.dx) > 8 && Math.abs(gesture.dx) > Math.abs(gesture.dy),
-      onPanResponderGrant: () => {
+        Math.abs(gesture.dx) > DRAG_THRESHOLD &&
+        Math.abs(gesture.dx) > Math.abs(gesture.dy),
+      onPanResponderGrant: (_event, gesture) => {
+        const width = segWidthRef.current;
+        if (width <= 0) return;
+        draggingRef.current = true;
+        const startIndex = indexFromPageX(gesture.x0);
+        setDragIndex(startIndex);
+        const startX = startIndex * width;
+        currentXRef.current = startX;
+        translateX.setValue(startX);
         Animated.spring(scale, {
           toValue: 1.06,
           speed: 30,
@@ -99,19 +128,19 @@ export function SegmentedControl<T extends string | number>({
           useNativeDriver: true,
         }).start();
       },
-      onPanResponderMove: (_event, gesture) => {
+      onPanResponderMove: (event) => {
         const width = segWidthRef.current;
-        if (width <= 0) return;
-        const opts = optionsRef.current;
-        const start = selectedIndexRef.current;
-        const clamped = Math.max(
-          0,
-          Math.min(opts.length - 1, start + gesture.dx / width),
-        );
-        translateX.setValue(clamped * width);
+        if (width <= 0 || !draggingRef.current) return;
+        const count = optionsRef.current.length;
+        const rawX = event.nativeEvent.pageX - originXRef.current - PADDING - width / 2;
+        const clamped = Math.max(0, Math.min((count - 1) * width, rawX));
+        currentXRef.current = clamped;
+        translateX.setValue(clamped);
       },
-      onPanResponderRelease: (_event, gesture) => {
-        settle(gesture.dx);
+      onPanResponderRelease: (event) => {
+        draggingRef.current = false;
+        setDragIndex(null);
+        settle(event.nativeEvent.pageX);
         Animated.spring(scale, {
           toValue: 1,
           speed: 20,
@@ -119,8 +148,10 @@ export function SegmentedControl<T extends string | number>({
           useNativeDriver: true,
         }).start();
       },
-      onPanResponderTerminate: () => {
-        settle(0);
+      onPanResponderTerminate: (event) => {
+        draggingRef.current = false;
+        setDragIndex(null);
+        settle(event.nativeEvent.pageX);
         Animated.spring(scale, {
           toValue: 1,
           speed: 20,
@@ -131,8 +162,15 @@ export function SegmentedControl<T extends string | number>({
     }),
   ).current;
 
+  const activeIndex = dragIndex ?? selectedIndex;
+
   return (
-    <View style={styles.track} onLayout={handleLayout} {...panResponder.panHandlers}>
+    <View
+      ref={viewRef}
+      style={styles.track}
+      onLayout={handleLayout}
+      {...panResponder.panHandlers}
+    >
       {segmentWidth > 0 && (
         <Animated.View
           style={[
@@ -155,7 +193,12 @@ export function SegmentedControl<T extends string | number>({
             onPress={() => onChange(option.value)}
             style={styles.segment}
           >
-            <Text style={[styles.label, active && styles.labelActive]}>
+            <Text
+              style={[
+                styles.label,
+                active && option.value === options[activeIndex]?.value && styles.labelActive,
+              ]}
+            >
               {option.label}
             </Text>
           </Pressable>

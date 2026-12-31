@@ -26,6 +26,7 @@ import { StudyScreen } from './src/screens/StudyScreen';
 import { createSqliteRepository } from './src/storage/sqliteRepository';
 import type { LearningRepository } from './src/storage/types';
 import { ThemeProvider, useTheme } from './src/themeContext';
+import { SettingsProvider, useSettings } from './src/settingsContext';
 import { spacing } from './src/theme';
 
 const TIME_FLUSH_INTERVAL_MS = 5000;
@@ -41,12 +42,11 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 interface MainScreenProps
   extends NativeStackScreenProps<RootStackParamList, 'Main'> {
   repository: LearningRepository;
-  settings: AppSettings;
-  onChangeSettings: (next: AppSettings) => void;
 }
 
-function MainScreen({ navigation, repository, settings, onChangeSettings }: MainScreenProps) {
+function MainScreen({ navigation, repository }: MainScreenProps) {
   const { colors } = useTheme();
+  const { settings, onChangeSettings } = useSettings();
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<MainTab>('learn');
 
@@ -74,11 +74,11 @@ function MainScreen({ navigation, repository, settings, onChangeSettings }: Main
 interface StudyScreenWrapperProps
   extends NativeStackScreenProps<RootStackParamList, 'Study'> {
   repository: LearningRepository;
-  settings: AppSettings;
 }
 
-function StudyScreenWrapper({ navigation, repository, settings }: StudyScreenWrapperProps) {
+function StudyScreenWrapper({ navigation, repository }: StudyScreenWrapperProps) {
   const { colors } = useTheme();
+  const { settings } = useSettings();
   const insets = useSafeAreaInsets();
 
   // Учёт времени обучения: пока открыт учебный экран и приложение активно.
@@ -149,19 +149,11 @@ function AboutScreenWrapper({ navigation }: AboutScreenWrapperProps) {
 
 interface AppContentProps {
   repository: LearningRepository;
-  settings: AppSettings;
   ready: boolean;
   failed: boolean;
-  onChangeSettings: (next: AppSettings) => void;
 }
 
-function AppContent({
-  repository,
-  settings,
-  ready,
-  failed,
-  onChangeSettings,
-}: AppContentProps) {
+function AppContent({ repository, ready, failed }: AppContentProps) {
   const { t } = useTranslation();
   const { colors, isDark } = useTheme();
 
@@ -207,23 +199,10 @@ function AppContent({
         }}
       >
         <Stack.Screen name="Main">
-          {(props) => (
-            <MainScreen
-              {...props}
-              repository={repository}
-              settings={settings}
-              onChangeSettings={onChangeSettings}
-            />
-          )}
+          {(props) => <MainScreen {...props} repository={repository} />}
         </Stack.Screen>
         <Stack.Screen name="Study">
-          {(props) => (
-            <StudyScreenWrapper
-              {...props}
-              repository={repository}
-              settings={settings}
-            />
-          )}
+          {(props) => <StudyScreenWrapper {...props} repository={repository} />}
         </Stack.Screen>
         <Stack.Screen name="About" component={AboutScreenWrapper} />
       </Stack.Navigator>
@@ -278,13 +257,12 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <ThemeProvider preference={settings.theme}>
-        <AppContent
-          repository={repository}
+        <SettingsProvider
           settings={settings}
-          ready={ready}
-          failed={failed}
           onChangeSettings={handleChangeSettings}
-        />
+        >
+          <AppContent repository={repository} ready={ready} failed={failed} />
+        </SettingsProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );
