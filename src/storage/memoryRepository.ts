@@ -142,5 +142,153 @@ export function createMemoryRepository(
       }
       return total;
     },
+
+    async exportProgress(): Promise<string> {
+      return JSON.stringify({
+        format: 'orcabulary-progress',
+        version: 1,
+        exportedAt: Date.now(),
+        word_progress: words
+          .filter((word) => word.status !== 'new')
+          .map((word) => ({
+            word_id: word.id,
+            status: word.status,
+            difficult_at: word.difficultAt,
+            learned_at: null,
+            updated_at: Date.now(),
+          })),
+        review_events: events.map((event) => ({
+          id: event.id,
+          word_id: event.wordId,
+          answer: event.answer,
+          created_at: event.createdAt,
+        })),
+        daily_stats: [...dailyStats.values()].map((stats) => ({
+          date: stats.date,
+          cards: stats.cards,
+          learning_seconds: stats.learningSeconds,
+          goal_alert_shown: stats.goalAlertShown ? 1 : 0,
+        })),
+        repetition_session: session,
+      });
+    },
+
+    async importProgress(json: string): Promise<void> {
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(json);
+      } catch {
+        throw new Error('INVALID_PROGRESS_FILE');
+      }
+      if (
+        typeof parsed !== 'object' ||
+        parsed === null ||
+        (parsed as { format?: unknown }).format !== 'orcabulary-progress'
+      ) {
+        throw new Error('INVALID_PROGRESS_FILE');
+      }
+      const data = parsed as {
+        word_progress?: { word_id?: unknown; status?: unknown; difficult_at?: unknown }[];
+        review_events?: { id?: unknown; word_id?: unknown; answer?: unknown; created_at?: unknown }[];
+        daily_stats?: {
+          date?: unknown;
+          cards?: unknown;
+          learning_seconds?: unknown;
+          goal_alert_shown?: unknown;
+        }[];
+        repetition_session?: { stage?: unknown; word_ids?: unknown } | null;
+      };
+      if (
+        !Array.isArray(data.word_progress) ||
+        !Array.isArray(data.review_events) ||
+        !Array.isArray(data.daily_stats)
+      ) {
+        throw new Error('INVALID_PROGRESS_FILE');
+      }
+
+      const byId = new Map(words.map((word) => [word.id, { ...word }]));
+      const progressById = new Map(
+        data.word_progress
+          .filter(
+            (row) =>
+              typeof row.word_id === 'string' &&
+              (row.status === 'difficult' || row.status === 'learned'),
+          )
+          .map((row) => [
+            row.word_id as string,
+            {
+              status: row.status as WordRecord['status'],
+              difficultAt: typeof row.difficult_at === 'number' ? row.difficult_at : null,
+            },
+          ]),
+      );
+      words = words.map((word) => {
+        const progress = progressById.get(word.id);
+        return progress
+          ? { ...word, status: progress.status, difficultAt: progress.difficultAt }
+          : { ...word, status: 'new', difficultAt: null };
+      });
+      void byId;
+
+      events.length = 0;
+      for (const row of data.review_events) {
+        if (
+          typeof row.id === 'string' &&
+          typeof row.word_id === 'string' &&
+          (row.answer === 'remember' || row.answer === 'forget') &&
+          typeof row.created_at === 'number'
+        ) {
+          events.push({
+            id: row.id,
+            wordId: row.word_id,
+            answer: row.answer,
+            createdAt: row.created_at,
+          });
+        }
+      }
+
+      dailyStats.clear();
+      for (const row of data.daily_stats) {
+        if (typeof row.date !== 'string') continue;
+        dailyStats.set(row.date, {
+          date: row.date,
+          cards: typeof row.cards === 'number' ? row.cards : 0,
+          learningSeconds:
+            typeof row.learning_seconds === 'number' ? row.learning_seconds : 0,
+          goalAlertShown: Boolean(row.goal_alert_shown),
+        });
+      }
+
+      const rawSession = data.repetition_session;
+      if (
+        rawSession &&
+        (rawSession.stage === 'memorize' ||
+          rawSession.stage === 'quiz' ||
+          rawSession.stage === 'compose' ||
+          rawSession.stage === 'type') &&
+        typeof rawSession.word_ids === 'string'
+      ) {
+        try {
+          const ids: unknown = JSON.parse(rawSession.word_ids);
+          session = Array.isArray(ids)
+            ? {
+                stage: rawSession.stage as RepetitionStage,
+                wordIds: ids.filter((id): id is string => typeof id === 'string'),
+              }
+            : null;
+        } catch {
+          session = null;
+        }
+      } else {
+        session = null;
+      }
+    },
+
+    async resetProgress(): Promise<void> {
+      words = words.map((word) => ({ ...word, status: 'new', difficultAt: null }));
+      events.length = 0;
+      dailyStats.clear();
+      session = null;
+    },
   };
 }

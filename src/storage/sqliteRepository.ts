@@ -260,6 +260,7 @@ export function createSqliteRepository(): LearningRepository {
       const language = map.get('language');
       const repetitionSize = Number(map.get('repetitionSize'));
       const dailyGoal = Number(map.get('dailyGoal'));
+      const theme = map.get('theme');
 
       return {
         language:
@@ -274,6 +275,10 @@ export function createSqliteRepository(): LearningRepository {
           Number.isFinite(dailyGoal) && dailyGoal > 0
             ? dailyGoal
             : DEFAULT_SETTINGS.dailyGoal,
+        theme:
+          theme === 'system' || theme === 'light' || theme === 'dark'
+            ? theme
+            : DEFAULT_SETTINGS.theme,
       };
     },
 
@@ -283,6 +288,7 @@ export function createSqliteRepository(): LearningRepository {
         ['language', settings.language],
         ['repetitionSize', String(settings.repetitionSize)],
         ['dailyGoal', String(settings.dailyGoal)],
+        ['theme', settings.theme],
       ];
       await database.withTransactionAsync(async () => {
         for (const [key, value] of entries) {
@@ -358,6 +364,150 @@ export function createSqliteRepository(): LearningRepository {
         `SELECT SUM(learning_seconds) AS total FROM daily_stats`,
       );
       return row?.total ?? 0;
+    },
+
+    async exportProgress(): Promise<string> {
+      const database = await getDb();
+      const [progress, events, stats, session] = await Promise.all([
+        database.getAllAsync(`SELECT * FROM word_progress`),
+        database.getAllAsync(`SELECT * FROM review_events`),
+        database.getAllAsync(`SELECT * FROM daily_stats`),
+        database.getFirstAsync(`SELECT stage, word_ids FROM repetition_session WHERE id = 1`),
+      ]);
+      return JSON.stringify(
+        {
+          format: 'orcabulary-progress',
+          version: 1,
+          exportedAt: Date.now(),
+          word_progress: progress,
+          review_events: events,
+          daily_stats: stats,
+          repetition_session: session ?? null,
+        },
+        null,
+        2,
+      );
+    },
+
+    async importProgress(json: string): Promise<void> {
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(json);
+      } catch {
+        throw new Error('INVALID_PROGRESS_FILE');
+      }
+      if (
+        typeof parsed !== 'object' ||
+        parsed === null ||
+        (parsed as { format?: unknown }).format !== 'orcabulary-progress'
+      ) {
+        throw new Error('INVALID_PROGRESS_FILE');
+      }
+      const data = parsed as {
+        word_progress?: unknown[];
+        review_events?: unknown[];
+        daily_stats?: unknown[];
+        repetition_session?: { stage?: unknown; word_ids?: unknown } | null;
+      };
+      if (
+        !Array.isArray(data.word_progress) ||
+        !Array.isArray(data.review_events) ||
+        !Array.isArray(data.daily_stats)
+      ) {
+        throw new Error('INVALID_PROGRESS_FILE');
+      }
+
+      const progressRows = data.word_progress ?? [];
+      const eventRows = data.review_events ?? [];
+      const statsRows = data.daily_stats ?? [];
+      const database = await getDb();
+      await database.withTransactionAsync(async () => {
+        await database.execAsync(`
+          DELETE FROM word_progress;
+          DELETE FROM review_events;
+          DELETE FROM daily_stats;
+          DELETE FROM repetition_session;
+        `);
+
+        for (const raw of progressRows) {
+          const row = raw as Record<string, unknown>;
+          if (
+            typeof row.word_id !== 'string' ||
+            typeof row.status !== 'string' ||
+            typeof row.updated_at !== 'number'
+          ) {
+            continue;
+          }
+          await database.runAsync(
+            `INSERT OR REPLACE INTO word_progress
+               (word_id, status, difficult_at, learned_at, updated_at)
+             VALUES (?, ?, ?, ?, ?)`,
+            [
+              row.word_id,
+              row.status,
+              typeof row.difficult_at === 'number' ? row.difficult_at : null,
+              typeof row.learned_at === 'number' ? row.learned_at : null,
+              row.updated_at,
+            ],
+          );
+        }
+
+        for (const raw of eventRows) {
+          const row = raw as Record<string, unknown>;
+          if (
+            typeof row.id !== 'string' ||
+            typeof row.word_id !== 'string' ||
+            typeof row.answer !== 'string' ||
+            typeof row.created_at !== 'number'
+          ) {
+            continue;
+          }
+          await database.runAsync(
+            `INSERT OR REPLACE INTO review_events (id, word_id, answer, created_at)
+             VALUES (?, ?, ?, ?)`,
+            [row.id, row.word_id, row.answer, row.created_at],
+          );
+        }
+
+        for (const raw of statsRows) {
+          const row = raw as Record<string, unknown>;
+          if (typeof row.date !== 'string') continue;
+          await database.runAsync(
+            `INSERT OR REPLACE INTO daily_stats
+               (date, cards, learning_seconds, goal_alert_shown)
+             VALUES (?, ?, ?, ?)`,
+            [
+              row.date,
+              typeof row.cards === 'number' ? row.cards : 0,
+              typeof row.learning_seconds === 'number' ? row.learning_seconds : 0,
+              row.goal_alert_shown ? 1 : 0,
+            ],
+          );
+        }
+
+        const session = data.repetition_session;
+        if (
+          session &&
+          typeof session.stage === 'string' &&
+          typeof session.word_ids === 'string'
+        ) {
+          await database.runAsync(
+            `INSERT OR REPLACE INTO repetition_session (id, stage, word_ids, updated_at)
+             VALUES (1, ?, ?, ?)`,
+            [session.stage, session.word_ids, Date.now()],
+          );
+        }
+      });
+    },
+
+    async resetProgress(): Promise<void> {
+      const database = await getDb();
+      await database.execAsync(`
+        DELETE FROM review_events;
+        DELETE FROM word_progress;
+        DELETE FROM repetition_session;
+        DELETE FROM daily_stats;
+      `);
     },
   };
 }

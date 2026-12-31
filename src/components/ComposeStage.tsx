@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import * as Speech from 'expo-speech';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -14,7 +14,9 @@ import {
 } from '../domain/compose';
 import type { LetterTile } from '../domain/compose';
 import type { WordRecord } from '../domain/types';
-import { colors, radius, spacing } from '../theme';
+import { radius, spacing } from '../theme';
+import type { Palette } from '../theme';
+import { useTheme } from '../themeContext';
 
 interface ComposeStageProps {
   word: WordRecord;
@@ -33,6 +35,8 @@ const BADGE_SIZE = 20;
 
 export function ComposeStage({ word, onSpeak, onSolved }: ComposeStageProps) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const target = word.english;
   const circleSize = LETTER_SIZE;
   const letterFontSize = LETTER_FONT_SIZE;
@@ -228,7 +232,8 @@ export function ComposeStage({ word, onSpeak, onSolved }: ComposeStageProps) {
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles(colors: Palette) {
+  return StyleSheet.create({
   body: {
     flex: 1,
     alignItems: 'center',
@@ -330,3 +335,4 @@ const styles = StyleSheet.create({
     color: colors.white,
   },
 });
+}

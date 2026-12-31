@@ -1,4 +1,20 @@
-export const colors = {
+export interface Palette {
+  background: string;
+  card: string;
+  pink: string;
+  pinkPressed: string;
+  text: string;
+  textMuted: string;
+  segment: string;
+  button: string;
+  buttonPressed: string;
+  buttonText: string;
+  white: string;
+  danger: string;
+  success: string;
+}
+
+export const lightColors: Palette = {
   background: '#F4F5F7',
   card: '#FFFFFF',
   pink: '#EC1E79',
@@ -12,7 +28,26 @@ export const colors = {
   white: '#FFFFFF',
   danger: '#D93025',
   success: '#2E9B5F',
-} as const;
+};
+
+export const darkColors: Palette = {
+  background: '#000000',
+  card: '#1C1C1E',
+  pink: '#EC1E79',
+  pinkPressed: '#C9155F',
+  text: '#F2F2F7',
+  textMuted: '#8E8E93',
+  segment: '#2C2C2E',
+  button: '#2C2C2E',
+  buttonPressed: '#3A3A3C',
+  buttonText: '#F2F2F7',
+  white: '#FFFFFF',
+  danger: '#FF453A',
+  success: '#30D158',
+};
+
+/** Светлая палитра по умолчанию (для совместимости). */
+export const colors = lightColors;
 
 export const spacing = {
   xs: 4,

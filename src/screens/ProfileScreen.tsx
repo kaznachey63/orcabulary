@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { localDateKey } from '../domain/stats';
 import type { AppSettings } from '../domain/types';
 import type { LearningRepository } from '../storage/types';
-import { colors, radius, spacing } from '../theme';
+import { radius, spacing } from '../theme';
+import type { Palette } from '../theme';
+import { useTheme } from '../themeContext';
 
 interface ProfileScreenProps {
   repository: LearningRepository;
@@ -14,6 +16,8 @@ interface ProfileScreenProps {
 
 export function ProfileScreen({ repository, settings }: ProfileScreenProps) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const [cards, setCards] = useState<number | null>(null);
   const goal = settings.dailyGoal;
 
@@ -70,7 +74,8 @@ export function ProfileScreen({ repository, settings }: ProfileScreenProps) {
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles(colors: Palette) {
+  return StyleSheet.create({
   container: {
     flex: 1,
     padding: spacing.md,
@@ -122,3 +127,4 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
 });
+}

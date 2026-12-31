@@ -27,7 +27,8 @@ import { ProfileScreen } from './src/screens/ProfileScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { StudyScreen } from './src/screens/StudyScreen';
 import { createSqliteRepository } from './src/storage/sqliteRepository';
-import { colors } from './src/theme';
+import type { LearningRepository } from './src/storage/types';
+import { ThemeProvider, useTheme } from './src/themeContext';
 
 const EDGE_SWIPE_WIDTH = 24;
 const EDGE_SWIPE_DISTANCE = 60;
@@ -105,52 +106,25 @@ function EdgeSwipeBack({
   );
 }
 
-export default function App() {
+interface AppContentProps {
+  repository: LearningRepository;
+  settings: AppSettings;
+  ready: boolean;
+  failed: boolean;
+  onChangeSettings: (next: AppSettings) => void;
+}
+
+function AppContent({
+  repository,
+  settings,
+  ready,
+  failed,
+  onChangeSettings,
+}: AppContentProps) {
   const { t } = useTranslation();
-  const repository = useMemo(() => createSqliteRepository(), []);
+  const { colors, isDark } = useTheme();
   const [tab, setTab] = useState<MainTab>('learn');
   const [studying, setStudying] = useState(false);
-  const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
-  const [ready, setReady] = useState(false);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function init(): Promise<void> {
-      try {
-        await repository.init();
-        const loaded = await repository.getSettings();
-        if (cancelled) return;
-        setSettings(loaded);
-        if (i18n.language !== loaded.language) {
-          void i18n.changeLanguage(loaded.language);
-        }
-        setReady(true);
-      } catch (error) {
-        console.error('[App] repository init failed', error);
-        if (!cancelled) setFailed(true);
-      }
-    }
-
-    void init();
-    return () => {
-      cancelled = true;
-    };
-  }, [repository]);
-
-  const handleChangeSettings = useCallback(
-    (next: AppSettings): void => {
-      setSettings(next);
-      if (i18n.language !== next.language) {
-        void i18n.changeLanguage(next.language);
-      }
-      void repository.saveSettings(next).catch((error) => {
-        console.error('[App] save settings failed', error);
-      });
-    },
-    [repository],
-  );
 
   // Учёт времени обучения: пока открыт учебный экран и приложение активно.
   useEffect(() => {
@@ -194,13 +168,15 @@ export default function App() {
   let content: ReactNode;
   if (failed) {
     content = (
-      <View style={styles.centered}>
-        <Text style={styles.errorText}>{t('error.load')}</Text>
+      <View style={[styles.centered, { backgroundColor: colors.background }]}>
+        <Text style={[styles.errorText, { color: colors.danger }]}>
+          {t('error.load')}
+        </Text>
       </View>
     );
   } else if (!ready) {
     content = (
-      <View style={styles.centered}>
+      <View style={[styles.centered, { backgroundColor: colors.background }]}>
         <ActivityIndicator color={colors.pink} />
       </View>
     );
@@ -217,7 +193,7 @@ export default function App() {
     );
   } else {
     content = (
-      <View style={styles.flex}>
+      <View style={[styles.flex, { backgroundColor: colors.background }]}>
         <View style={styles.flex}>
           {tab === 'learn' ? (
             <HomeScreen onStart={() => setStudying(true)} />
@@ -225,7 +201,7 @@ export default function App() {
             <SettingsScreen
               repository={repository}
               settings={settings}
-              onChangeSettings={handleChangeSettings}
+              onChangeSettings={onChangeSettings}
             />
           ) : (
             <ProfileScreen repository={repository} settings={settings} />
@@ -237,10 +213,67 @@ export default function App() {
   }
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <StatusBar style="dark" />
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
       {content}
     </SafeAreaView>
+  );
+}
+
+export default function App() {
+  const repository = useMemo(() => createSqliteRepository(), []);
+  const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
+  const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function init(): Promise<void> {
+      try {
+        await repository.init();
+        const loaded = await repository.getSettings();
+        if (cancelled) return;
+        setSettings(loaded);
+        if (i18n.language !== loaded.language) {
+          void i18n.changeLanguage(loaded.language);
+        }
+        setReady(true);
+      } catch (error) {
+        console.error('[App] repository init failed', error);
+        if (!cancelled) setFailed(true);
+      }
+    }
+
+    void init();
+    return () => {
+      cancelled = true;
+    };
+  }, [repository]);
+
+  const handleChangeSettings = useCallback(
+    (next: AppSettings): void => {
+      setSettings(next);
+      if (i18n.language !== next.language) {
+        void i18n.changeLanguage(next.language);
+      }
+      void repository.saveSettings(next).catch((error) => {
+        console.error('[App] save settings failed', error);
+      });
+    },
+    [repository],
+  );
+
+  return (
+    <ThemeProvider preference={settings.theme}>
+      <AppContent
+        repository={repository}
+        settings={settings}
+        ready={ready}
+        failed={failed}
+        onChangeSettings={handleChangeSettings}
+      />
+    </ThemeProvider>
   );
 }
 
@@ -250,7 +283,6 @@ const styles = StyleSheet.create({
   },
   safe: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   centered: {
     flex: 1,
@@ -260,7 +292,6 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontSize: 16,
-    color: colors.danger,
     textAlign: 'center',
   },
 });

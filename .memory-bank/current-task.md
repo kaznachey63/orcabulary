@@ -115,3 +115,11 @@
 - Статистика в настройках: время обучения всего и сегодня; учёт времени в `App` пока открыт учебный экран и приложение активно (флаш каждые 5 с и при уходе в фон/закрытии), сумма в `daily_stats.learning_seconds`.
 - Миграция v20: таблицы `app_settings`, `daily_stats` + dev-сброс прогресса/сессии/Stats.
 - i18n ключи `tabs.*`, `settings.*`, `profile.*` (ru/en). Тесты 45.
+
+## Тёмная тема, настройки, профиль, прогресс, About (сделано 31.12.2026)
+
+- Тёмная тема: `lightColors`/`darkColors` в `theme.ts`, `ThemeProvider`/`useTheme` в `themeContext.tsx`; все экраны/компоненты используют палитру из контекста; `app.json` `userInterfaceStyle: automatic`; настройка `theme` (system/light/dark) в `app_settings`.
+- Настройки (`SettingsScreen`): аккаунт-заглушка (email + «Выйти» → Alert), тема, язык, размер репетиции, дневная норма, статистика времени, раздел «Прогресс»: сохранить в файл (expo-file-system + expo-sharing), восстановить из файла (expo-document-picker + import), сбросить (Alert-подтверждение), «О приложении» (подэкран: логотип, версия, политика/условия — заглушки), «Удалить аккаунт» (красная, Alert-заглушка).
+- Репозиторий: `exportProgress` / `importProgress` (JSON `orcabulary-progress` v1: word_progress, review_events, daily_stats, repetition_session) / `resetProgress` (прогресс и статистика, настройки остаются) в sqlite и memory.
+- Зависимости: `expo-file-system`, `expo-sharing`, `expo-document-picker` (Expo SDK 58).
+- i18n ключи `app.*`, `settings.*` (ru/en). Миграция v22 (dev-сброс). Тесты 47.

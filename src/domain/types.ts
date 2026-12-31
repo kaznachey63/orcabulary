@@ -48,6 +48,8 @@ export type Answer = 'remember' | 'forget';
 /** Языки интерфейса (совпадают с локалями i18n). */
 export type AppLanguage = 'ru' | 'en';
 
+export type ThemeMode = 'system' | 'light' | 'dark';
+
 /** Настройки приложения (хранятся в SQLite app_settings). */
 export interface AppSettings {
   language: AppLanguage;
@@ -55,6 +57,8 @@ export interface AppSettings {
   repetitionSize: number;
   /** Дневная норма карточек. */
   dailyGoal: number;
+  /** Тема оформления. */
+  theme: ThemeMode;
 }
 
 export const REPETITION_SIZE_OPTIONS = [5, 7, 10] as const;
@@ -64,7 +68,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   language: 'ru',
   repetitionSize: 5,
   dailyGoal: 15,
+  theme: 'system',
 };
+
+export const THEME_OPTIONS: readonly ThemeMode[] = ['system', 'light', 'dark'];
 
 /** Статистика за день (локальная дата YYYY-MM-DD). */
 export interface DailyStats {

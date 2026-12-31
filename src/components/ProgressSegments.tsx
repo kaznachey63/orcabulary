@@ -1,7 +1,10 @@
+import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { MAX_DIFFICULT_SLOTS } from '../domain/types';
-import { colors, radius, spacing } from '../theme';
+import { radius, spacing } from '../theme';
+import type { Palette } from '../theme';
+import { useTheme } from '../themeContext';
 
 interface ProgressSegmentsProps {
   filled: number;
@@ -9,6 +12,9 @@ interface ProgressSegmentsProps {
 }
 
 export function ProgressSegments({ filled, total = MAX_DIFFICULT_SLOTS }: ProgressSegmentsProps) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+
   return (
     <View style={styles.row} testID="progress-segments">
       {Array.from({ length: total }, (_, index) => (
@@ -22,19 +28,21 @@ export function ProgressSegments({ filled, total = MAX_DIFFICULT_SLOTS }: Progre
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.sm,
-  },
-  segment: {
-    flex: 1,
-    height: 6,
-    borderRadius: radius.segment,
-    backgroundColor: colors.segment,
-  },
-  segmentFilled: {
-    backgroundColor: colors.pink,
-  },
-});
+function makeStyles(colors: Palette) {
+  return StyleSheet.create({
+    row: {
+      flexDirection: 'row',
+      gap: spacing.sm,
+      paddingHorizontal: spacing.sm,
+    },
+    segment: {
+      flex: 1,
+      height: 6,
+      borderRadius: radius.segment,
+      backgroundColor: colors.segment,
+    },
+    segmentFilled: {
+      backgroundColor: colors.pink,
+    },
+  });
+}

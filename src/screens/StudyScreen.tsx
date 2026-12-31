@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import * as Speech from 'expo-speech';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -30,7 +30,9 @@ import type {
   WordRecord,
 } from '../domain/types';
 import type { LearningRepository } from '../storage/types';
-import { colors, radius, spacing } from '../theme';
+import { radius, spacing } from '../theme';
+import type { Palette } from '../theme';
+import { useTheme } from '../themeContext';
 
 interface StudyScreenProps {
   repository: LearningRepository;
@@ -84,6 +86,8 @@ export function StudyScreen({
   onExit,
 }: StudyScreenProps) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
 
   const [words, setWords] = useState<WordRecord[] | null>(null);
   const [difficultIds, setDifficultIds] = useState<string[]>([]);
@@ -866,7 +870,8 @@ export function StudyScreen({
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles(colors: Palette) {
+  return StyleSheet.create({
   container: {
     flex: 1,
     paddingTop: 0,
@@ -1134,3 +1139,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 });
+}

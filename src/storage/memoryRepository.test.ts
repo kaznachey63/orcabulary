@@ -35,11 +35,17 @@ describe('settings and daily stats in memory repository', () => {
     const defaults = await repo.getSettings();
     expect(defaults.repetitionSize).toBe(5);
     expect(defaults.dailyGoal).toBe(15);
-    await repo.saveSettings({ language: 'en', repetitionSize: 7, dailyGoal: 10 });
+    await repo.saveSettings({
+      language: 'en',
+      repetitionSize: 7,
+      dailyGoal: 10,
+      theme: 'dark',
+    });
     expect(await repo.getSettings()).toEqual({
       language: 'en',
       repetitionSize: 7,
       dailyGoal: 10,
+      theme: 'dark',
     });
   });
 
@@ -56,5 +62,35 @@ describe('settings and daily stats in memory repository', () => {
     await repo.markGoalAlertShown('2026-12-31');
     expect((await repo.getDailyStats('2026-12-31')).goalAlertShown).toBe(true);
     expect(await repo.getTotalLearningSeconds()).toBe(90);
+  });
+});
+
+describe('progress export/import/reset', () => {
+  test('экспорт, сброс и восстановление прогресса', async () => {
+    const repo = createMemoryRepository();
+    const word = dictionary[0]!;
+    await repo.recordAnswer(word.id, 'forget');
+    await repo.addDailyCards('2026-12-31', 4);
+    const exported = await repo.exportProgress();
+
+    await repo.resetProgress();
+    expect((await repo.getWords()).find((w) => w.id === word.id)?.status).toBe('new');
+    expect((await repo.getDailyStats('2026-12-31')).cards).toBe(0);
+
+    await repo.importProgress(exported);
+    expect((await repo.getWords()).find((w) => w.id === word.id)?.status).toBe('difficult');
+    expect((await repo.getDailyStats('2026-12-31')).cards).toBe(4);
+    expect((await repo.getReviewEvents()).length).toBe(1);
+  });
+
+  test('некорректный файл отклоняется', async () => {
+    const repo = createMemoryRepository();
+    let failed = false;
+    try {
+      await repo.importProgress('not json');
+    } catch {
+      failed = true;
+    }
+    expect(failed).toBe(true);
   });
 });

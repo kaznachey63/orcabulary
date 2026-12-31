@@ -41,4 +41,10 @@ export interface LearningRepository {
   markGoalAlertShown(date: string): Promise<void>;
   /** Всего секунд обучения за всё время. */
   getTotalLearningSeconds(): Promise<number>;
+  /** Экспорт прогресса в JSON-строку. */
+  exportProgress(): Promise<string>;
+  /** Импорт прогресса из JSON-строки (заменяет текущий прогресс, настройки не трогает). */
+  importProgress(json: string): Promise<void>;
+  /** Сброс прогресса (статусы, события, сессия, статистика); настройки остаются. */
+  resetProgress(): Promise<void>;
 }

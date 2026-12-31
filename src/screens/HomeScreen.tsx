@@ -1,7 +1,10 @@
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, radius, spacing } from '../theme';
+import { radius, spacing } from '../theme';
+import type { Palette } from '../theme';
+import { useTheme } from '../themeContext';
 
 interface HomeScreenProps {
   onStart: () => void;
@@ -9,6 +12,8 @@ interface HomeScreenProps {
 
 export function HomeScreen({ onStart }: HomeScreenProps) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
 
   return (
     <View style={styles.container}>
@@ -24,29 +29,31 @@ export function HomeScreen({ onStart }: HomeScreenProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.lg,
-  },
-  startButton: {
-    width: '100%',
-    maxWidth: 360,
-    paddingVertical: 18,
-    paddingHorizontal: spacing.xl,
-    borderRadius: radius.button,
-    backgroundColor: colors.pink,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  startButtonPressed: {
-    backgroundColor: colors.pinkPressed,
-  },
-  startButtonText: {
-    color: colors.white,
-    fontSize: 20,
-    fontWeight: '600',
-  },
-});
+function makeStyles(colors: Palette) {
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: spacing.lg,
+    },
+    startButton: {
+      width: '100%',
+      maxWidth: 360,
+      paddingVertical: 18,
+      paddingHorizontal: spacing.xl,
+      borderRadius: radius.button,
+      backgroundColor: colors.pink,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    startButtonPressed: {
+      backgroundColor: colors.pinkPressed,
+    },
+    startButtonText: {
+      color: colors.white,
+      fontSize: 20,
+      fontWeight: '600',
+    },
+  });
+}

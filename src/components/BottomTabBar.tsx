@@ -1,9 +1,12 @@
 import type { ReactElement } from 'react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { GearIcon, LearnIcon, ProfileIcon } from './TabIcons';
-import { colors, spacing } from '../theme';
+import { spacing } from '../theme';
+import type { Palette } from '../theme';
+import { useTheme } from '../themeContext';
 
 export type MainTab = 'learn' | 'settings' | 'profile';
 
@@ -14,6 +17,8 @@ interface BottomTabBarProps {
 
 export function BottomTabBar({ active, onChange }: BottomTabBarProps) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
 
   const tabs: { key: MainTab; label: string; icon: (color: string) => ReactElement }[] = [
     {
@@ -56,23 +61,25 @@ export function BottomTabBar({ active, onChange }: BottomTabBarProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  bar: {
-    flexDirection: 'row',
-    borderTopWidth: 1,
-    borderTopColor: colors.segment,
-    backgroundColor: colors.card,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.sm,
-  },
-  tab: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 2,
-  },
-  label: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
-});
+function makeStyles(colors: Palette) {
+  return StyleSheet.create({
+    bar: {
+      flexDirection: 'row',
+      borderTopWidth: 1,
+      borderTopColor: colors.segment,
+      backgroundColor: colors.card,
+      paddingTop: spacing.sm,
+      paddingBottom: spacing.sm,
+    },
+    tab: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 2,
+    },
+    label: {
+      fontSize: 12,
+      fontWeight: '500',
+    },
+  });
+}

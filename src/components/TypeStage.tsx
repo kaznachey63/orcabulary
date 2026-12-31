@@ -6,7 +6,9 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { LightbulbIcon } from './LightbulbIcon';
 import { applyHint, buildLetterTiles } from '../domain/compose';
 import type { WordRecord } from '../domain/types';
-import { colors, radius, spacing } from '../theme';
+import { radius, spacing } from '../theme';
+import type { Palette } from '../theme';
+import { useTheme } from '../themeContext';
 
 interface TypeStageProps {
   taskId: number;
@@ -18,6 +20,8 @@ const SOLVED_DELAY_MS = 600;
 
 export function TypeStage({ taskId, word, onSolved }: TypeStageProps) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const target = word.english;
   const tiles = useMemo(() => buildLetterTiles(target), [target]);
 
@@ -125,7 +129,8 @@ export function TypeStage({ taskId, word, onSolved }: TypeStageProps) {
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles(colors: Palette) {
+  return StyleSheet.create({
   body: {
     flex: 1,
     alignItems: 'center',
@@ -185,3 +190,4 @@ const styles = StyleSheet.create({
     color: colors.success,
   },
 });
+}

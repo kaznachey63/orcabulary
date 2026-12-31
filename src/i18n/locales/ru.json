@@ -31,8 +31,25 @@
     "settings": "Настройки",
     "profile": "Профиль"
   },
+  "app": {
+    "name": "Orcabulary"
+  },
   "settings": {
     "title": "Настройки",
+    "account": "Аккаунт",
+    "signOut": "Выйти",
+    "accountStub": "Аккаунт пока не подключён — это заглушка, синхронизация появится позже.",
+    "deleteAccount": "Удалить аккаунт",
+    "deleteAccountConfirm": "Удалить аккаунт? Действие необратимо.",
+    "delete": "Удалить",
+    "cancel": "Отмена",
+    "reset": "Сбросить",
+    "theme": "Тема",
+    "themeOptions": {
+      "system": "Системная",
+      "light": "Светлая",
+      "dark": "Тёмная"
+    },
     "language": "Язык",
     "repetitionSize": "Карточек в усиленной репетиции",
     "dailyGoal": "Норма карточек в день",
@@ -41,7 +58,21 @@
     "timeToday": "Время обучения сегодня",
     "durationHoursMinutes": "{{h}} ч {{m}} мин",
     "durationMinutes": "{{m}} мин",
-    "durationSeconds": "{{s}} с"
+    "durationSeconds": "{{s}} с",
+    "progress": "Прогресс",
+    "saveProgress": "Сохранить прогресс в файл",
+    "restoreProgress": "Восстановить прогресс из файла",
+    "resetProgress": "Сбросить прогресс",
+    "resetProgressConfirm": "Сбросить весь прогресс обучения? Настройки останутся.",
+    "saveProgressError": "Не удалось сохранить прогресс.",
+    "restoreProgressDone": "Прогресс восстановлен.",
+    "restoreProgressError": "Не удалось восстановить прогресс: файл повреждён или не подходит.",
+    "shareUnavailable": "Сохранение файла недоступно на этом устройстве.",
+    "about": "О приложении",
+    "aboutVersion": "{{year}} © Orcabulary v{{version}}",
+    "privacyPolicy": "Политика конфиденциальности",
+    "termsOfUse": "Условия использования",
+    "stub": "Раздел пока в разработке."
   },
   "profile": {
     "title": "Профиль",
