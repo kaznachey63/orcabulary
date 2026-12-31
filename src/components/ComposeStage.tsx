@@ -175,12 +175,16 @@ export function ComposeStage({ word, onSpeak, onSolved }: ComposeStageProps) {
         <View style={styles.lettersRow}>
           {letters.map((letter, index) => {
             const used = selected.includes(index);
+            const repeatCount = letters.filter((item) => item === letter).length;
+            const badgeSize = Math.max(16, Math.round(circleSize * 0.34));
             return (
               <Pressable
                 key={index}
                 testID={`letter-${index}`}
                 accessibilityRole="button"
-                accessibilityLabel={letter}
+                accessibilityLabel={
+                  repeatCount > 1 ? `${letter} ${repeatCount}` : letter
+                }
                 disabled={used || status === 'correct'}
                 onPress={() => handleLetter(index)}
                 style={({ pressed }) => [
@@ -203,6 +207,31 @@ export function ComposeStage({ word, onSpeak, onSolved }: ComposeStageProps) {
                 >
                   {letter}
                 </Text>
+                {repeatCount > 1 && (
+                  <View
+                    testID={`letter-badge-${index}`}
+                    style={[
+                      styles.repeatBadge,
+                      {
+                        width: badgeSize,
+                        height: badgeSize,
+                        borderRadius: badgeSize / 2,
+                        top: -badgeSize * 0.05,
+                        right: -badgeSize * 0.05,
+                      },
+                      used && styles.letterButtonUsed,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.repeatBadgeText,
+                        { fontSize: Math.round(badgeSize * 0.62) },
+                      ]}
+                    >
+                      {repeatCount}
+                    </Text>
+                  </View>
+                )}
               </Pressable>
             );
           })}
@@ -218,12 +247,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   top: {
-    flex: 2,
+    flex: 3,
     alignItems: 'center',
     justifyContent: 'center',
   },
   bottom: {
-    flex: 1,
+    flex: 2,
     width: '100%',
     alignItems: 'center',
     justifyContent: 'flex-start',
@@ -300,5 +329,15 @@ const styles = StyleSheet.create({
   },
   letterTextUsed: {
     color: colors.textMuted,
+  },
+  repeatBadge: {
+    position: 'absolute',
+    backgroundColor: colors.pink,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  repeatBadgeText: {
+    fontWeight: '700',
+    color: colors.white,
   },
 });
