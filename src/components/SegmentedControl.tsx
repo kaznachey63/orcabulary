@@ -4,8 +4,10 @@ import type {
   SegmentedControlProps,
 } from '@react-native-segmented-control/segmented-control';
 import type { ComponentType } from 'react';
+import { StyleSheet, View } from 'react-native';
 import type { NativeSyntheticEvent } from 'react-native';
 
+import { radius } from '../theme';
 import { useTheme } from '../themeContext';
 
 const SystemSegmentedControl = NativeSegmentedControl as unknown as ComponentType<SegmentedControlProps>;
@@ -41,24 +43,40 @@ export function SegmentedControl<T extends string | number>({
 
   const nativeProps: Partial<SegmentedControlProps> = {
     appearance: isDark ? 'dark' : 'light',
-    backgroundColor: colors.button,
     tintColor: colors.glass,
   };
 
   return (
-    <SystemSegmentedControl
-      {...nativeProps}
-      testID={testIDPrefix}
-      values={options.map((option) => option.label)}
-      selectedIndex={selectedIndex}
-      fontStyle={{ color: colors.textMuted, fontSize: 15, fontWeight: '500' }}
-      activeFontStyle={{ color: colors.text, fontSize: 15, fontWeight: '600' }}
-      onChange={(event: NativeSyntheticEvent<NativeSegmentedControlIOSChangeEvent>) => {
-        const index = event.nativeEvent.selectedSegmentIndex;
-        const option = options[index];
-        if (option) onChange(option.value);
-      }}
-      style={{ height: 40 }}
-    />
+    <View
+      style={[
+        styles.wrapper,
+        { backgroundColor: colors.button, borderRadius: radius.button },
+      ]}
+    >
+      <SystemSegmentedControl
+        {...nativeProps}
+        testID={testIDPrefix}
+        values={options.map((option) => option.label)}
+        selectedIndex={selectedIndex}
+        fontStyle={{ color: colors.textMuted, fontSize: 15, fontWeight: '500' }}
+        activeFontStyle={{ color: colors.text, fontSize: 15, fontWeight: '600' }}
+        onChange={(event: NativeSyntheticEvent<NativeSegmentedControlIOSChangeEvent>) => {
+          const index = event.nativeEvent.selectedSegmentIndex;
+          const option = options[index];
+          if (option) onChange(option.value);
+        }}
+        style={styles.control}
+      />
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  wrapper: {
+    overflow: 'hidden',
+  },
+  control: {
+    height: 40,
+    borderRadius: radius.button,
+  },
+});
