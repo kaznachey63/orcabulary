@@ -2,7 +2,13 @@ import * as Haptics from 'expo-haptics';
 import * as Speech from 'expo-speech';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 
 import { BackspaceIcon } from './BackspaceIcon';
 import { LightbulbIcon } from './LightbulbIcon';
@@ -20,10 +26,26 @@ interface ComposeStageProps {
 type ComposeStatus = 'editing' | 'correct' | 'wrong';
 
 const SOLVED_DELAY_MS = 600;
+const LETTER_GAP = 6;
+const MAX_LETTER_SIZE = 76;
+
+/** Размер кружка буквы: крупно, но влезает в ширину карточки (до 5 в ряд). */
+function letterCircleSize(count: number, screenWidth: number): number {
+  const available = screenWidth - spacing.sm * 2 - spacing.lg * 2;
+  const rows = count > 5 ? Math.ceil(count / 5) : 1;
+  const columns = Math.ceil(count / rows);
+  const fit = Math.floor(
+    (available - LETTER_GAP * (columns - 1)) / Math.max(1, columns),
+  );
+  return Math.max(32, Math.min(MAX_LETTER_SIZE, fit));
+}
 
 export function ComposeStage({ word, onSpeak, onSolved }: ComposeStageProps) {
   const { t } = useTranslation();
+  const { width: screenWidth } = useWindowDimensions();
   const target = word.english;
+  const circleSize = letterCircleSize(target.length, screenWidth);
+  const letterFontSize = Math.round(circleSize * 0.45);
 
   const [letters] = useState<string[]>(() => shuffleLetters(target));
   const [selected, setSelected] = useState<number[]>([]);
@@ -163,6 +185,11 @@ export function ComposeStage({ word, onSpeak, onSolved }: ComposeStageProps) {
                 onPress={() => handleLetter(index)}
                 style={({ pressed }) => [
                   styles.letterButton,
+                  {
+                    width: circleSize,
+                    height: circleSize,
+                    borderRadius: circleSize / 2,
+                  },
                   used && styles.letterButtonUsed,
                   pressed && !used && styles.grayButtonPressed,
                 ]}
@@ -170,6 +197,7 @@ export function ComposeStage({ word, onSpeak, onSolved }: ComposeStageProps) {
                 <Text
                   style={[
                     styles.letterText,
+                    { fontSize: letterFontSize },
                     used && styles.letterTextUsed,
                   ]}
                 >
@@ -190,13 +218,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   top: {
-    flex: 1,
+    flex: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
   bottom: {
+    flex: 1,
     width: '100%',
     alignItems: 'center',
+    justifyContent: 'flex-start',
+    paddingTop: spacing.sm,
   },
   audioButton: {
     width: 92,
@@ -249,16 +280,13 @@ const styles = StyleSheet.create({
     color: colors.danger,
   },
   lettersRow: {
-    marginTop: spacing.md,
+    marginTop: 20,
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
-    gap: 6,
+    gap: LETTER_GAP,
   },
   letterButton: {
-    width: 50,
-    height: 50,
-    borderRadius: radius.circle,
     backgroundColor: colors.button,
     alignItems: 'center',
     justifyContent: 'center',
@@ -267,7 +295,6 @@ const styles = StyleSheet.create({
     opacity: 0.3,
   },
   letterText: {
-    fontSize: 24,
     fontWeight: '400',
     color: colors.text,
   },
