@@ -71,3 +71,4 @@
 - Основной стек iOS-сборки: Expo; `npx expo export --platform ios` проходит.
 
 - Этап «Собрать слово» (`src/domain/compose.ts`, `src/components/ComposeStage.tsx`, иконки `LightbulbIcon`/`BackspaceIcon`): очередь `ComposeState` (`createComposeState`, `currentComposeTask`, `completeComposeTask`), перемешивание букв `shuffleLetters`, подсказка `applyHint`. Подсказка возвращает слово через `HINT_GAP = 2` карточки без заполнения сегмента; повторы не засчитываются в индикаторы. Индикаторы репетиции 15 = 5×3.
+- Этап «Написать слово» (`src/components/TypeStage.tsx`): ввод с клавиатуры (TextInput autoFocus), русское слово + часть речи, подсказка-лампочка, та же очередь/возврат после подсказки (`createComposeState`/`completeComposeTask`), проверка при полном вводе, зелёный/красный/вибрация. `KeyboardAvoidingView` в `StudyScreen` для iOS. Индикаторы репетиции 20 = 5×4.

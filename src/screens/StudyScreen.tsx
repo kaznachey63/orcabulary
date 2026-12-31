@@ -2,12 +2,13 @@ import * as Haptics from 'expo-haptics';
 import * as Speech from 'expo-speech';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BackIcon } from '../components/BackIcon';
 import { ComposeStage } from '../components/ComposeStage';
 import { ProgressSegments } from '../components/ProgressSegments';
 import { SpeakerIcon } from '../components/SpeakerIcon';
+import { TypeStage } from '../components/TypeStage';
 import {
   completeComposeTask,
   createComposeState,
@@ -36,7 +37,8 @@ interface RepetitionState {
   memorizeOrder: WordRecord[];
   quizOrder: WordRecord[];
   compose: ComposeState | null;
-  stage: 'memorize' | 'quiz' | 'compose';
+  type: ComposeState | null;
+  stage: 'memorize' | 'quiz' | 'compose' | 'type';
   index: number;
   options: WordRecord[];
   wrongIds: string[];
@@ -105,6 +107,7 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
       memorizeOrder: shuffle(list),
       quizOrder: shuffle(list),
       compose: null,
+      type: null,
       stage: 'memorize',
       index: 0,
       options: [],
@@ -129,6 +132,7 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
         ...repetition,
         stage: 'quiz',
         compose: null,
+        type: null,
         index: 0,
         options: buildTranslationOptions(first, words ?? repetition.quizOrder),
         wrongIds: [],
@@ -147,6 +151,7 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
         ...rep,
         stage: 'compose',
         compose: createComposeState(rep.quizOrder),
+        type: null,
         index: 0,
         options: [],
         wrongIds: [],
@@ -171,6 +176,7 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
   }
 
   function finishRepetition(order: readonly WordRecord[]): void {
+    Keyboard.dismiss();
     const learnedIds = order.map((word) => word.id);
     void repository.markWordsLearned(learnedIds).catch((error) => {
       console.error('[StudyScreen] mark memorized words failed', error);
@@ -191,10 +197,27 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
     }
     const next = completeComposeTask(repetition.compose, usedHint);
     if (next.tasks.length === 0) {
-      finishRepetition(repetition.quizOrder);
+      setRepetition({
+        ...repetition,
+        stage: 'type',
+        compose: null,
+        type: createComposeState(repetition.quizOrder),
+      });
       return;
     }
     setRepetition({ ...repetition, compose: next });
+  }
+
+  function handleTypeSolved(usedHint: boolean): void {
+    if (!repetition || repetition.stage !== 'type' || !repetition.type) {
+      return;
+    }
+    const next = completeComposeTask(repetition.type, usedHint);
+    if (next.tasks.length === 0) {
+      finishRepetition(repetition.quizOrder);
+      return;
+    }
+    setRepetition({ ...repetition, type: next });
   }
 
   function handleQuizOption(option: WordRecord): void {
@@ -294,12 +317,18 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
     repetition?.stage === 'compose' && repetition.compose
       ? currentComposeTask(repetition.compose)
       : undefined;
+  const typeTask =
+    repetition?.stage === 'type' && repetition.type
+      ? currentComposeTask(repetition.type)
+      : undefined;
   const repetitionWord = repetition
     ? repetition.stage === 'memorize'
       ? repetition.memorizeOrder[repetition.index]
       : repetition.stage === 'quiz'
         ? repetition.quizOrder[repetition.index]
-        : composeTask?.word
+        : repetition.stage === 'compose'
+          ? composeTask?.word
+          : typeTask?.word
     : undefined;
   const displayedWord = repetitionWord ?? currentWord;
 
@@ -321,31 +350,36 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
   const isMemorize = repetition?.stage === 'memorize';
   const isQuiz = repetition?.stage === 'quiz';
   const isCompose = repetition?.stage === 'compose';
+  const isType = repetition?.stage === 'type';
   const partOfSpeech = t(`partOfSpeech.${displayedWord.partOfSpeech}`);
   const cardRevealed = isMemorize || revealed;
 
-  const headerTitle = isCompose
-    ? t('study.composeTitle')
-    : isQuiz
-      ? t('study.selectTranslation')
-      : isMemorize
-        ? t('study.memorizeTitle')
-        : t('study.newCard');
+  const headerTitle = isType
+    ? t('study.typeTitle')
+    : isCompose
+      ? t('study.composeTitle')
+      : isQuiz
+        ? t('study.selectTranslation')
+        : isMemorize
+          ? t('study.memorizeTitle')
+          : t('study.newCard');
 
   const segments = repetition
     ? {
         total:
-          repetition.memorizeOrder.length +
-          repetition.quizOrder.length +
-          repetition.quizOrder.length,
+          (repetition.memorizeOrder.length + repetition.quizOrder.length) * 2,
         filled:
           repetition.stage === 'memorize'
             ? repetition.index
             : repetition.stage === 'quiz'
               ? repetition.memorizeOrder.length + repetition.index
-              : repetition.memorizeOrder.length +
-                repetition.quizOrder.length +
-                (repetition.compose?.filled ?? 0),
+              : repetition.stage === 'compose'
+                ? repetition.memorizeOrder.length +
+                  repetition.quizOrder.length +
+                  (repetition.compose?.filled ?? 0)
+                : repetition.memorizeOrder.length +
+                  repetition.quizOrder.length * 2 +
+                  (repetition.type?.filled ?? 0),
       }
     : {
         total: MAX_DIFFICULT_SLOTS,
@@ -353,7 +387,10 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
       };
 
   return (
-    <View style={styles.container}>
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
       <View style={styles.header}>
         <Pressable
           testID="back-button"
@@ -375,7 +412,13 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
       </View>
 
       <View style={styles.card}>
-        {isCompose && composeTask ? (
+        {isType && typeTask ? (
+          <TypeStage
+            key={typeTask.id}
+            word={typeTask.word}
+            onSolved={handleTypeSolved}
+          />
+        ) : isCompose && composeTask ? (
           <ComposeStage
             key={composeTask.id}
             word={composeTask.word}
@@ -492,7 +535,7 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
           </View>
         )}
 
-        {!isQuiz && !isCompose && (
+        {!isQuiz && !isCompose && !isType && (
           <View style={styles.actions}>
             {isMemorize ? (
               <Pressable
@@ -553,7 +596,7 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
           </View>
         )}
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
