@@ -55,6 +55,8 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [repetition, setRepetition] = useState<RepetitionState | null>(null);
+  const [summary, setSummary] = useState<WordRecord[] | null>(null);
+  const [detailWord, setDetailWord] = useState<WordRecord | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wrongTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -188,7 +190,13 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
       previous.filter((id) => !learnedIds.includes(id)),
     );
     setRepetition(null);
+    setSummary([...order]);
     void Speech.stop();
+  }
+
+  function handleContinueLearning(): void {
+    setSummary(null);
+    setDetailWord(null);
   }
 
   function handleComposeSolved(usedHint: boolean): void {
@@ -309,6 +317,142 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
     return (
       <View style={styles.centered}>
         <Text style={styles.mutedText}>{t('loading')}</Text>
+      </View>
+    );
+  }
+
+  if (summary) {
+    if (detailWord) {
+      return (
+        <View style={styles.container}>
+          <View style={styles.header}>
+            <Pressable
+              testID="detail-back-button"
+              accessibilityRole="button"
+              accessibilityLabel={t('study.back')}
+              hitSlop={12}
+              onPress={() => {
+                void Speech.stop();
+                setDetailWord(null);
+              }}
+              style={({ pressed }) => [
+                styles.headerBack,
+                pressed && styles.headerBackPressed,
+              ]}
+            >
+              <BackIcon size={26} color={colors.pink} />
+            </Pressable>
+            <Text style={styles.headerTitle}>{t('study.greatJob')}</Text>
+          </View>
+
+          <View style={styles.card}>
+            <View style={styles.revealedBody}>
+              <View style={styles.spacerLarge} />
+
+              <View style={styles.revealedTop}>
+                <Text style={styles.englishWord} testID="detail-english">
+                  {detailWord.english}
+                </Text>
+                <Text style={styles.transcription} testID="detail-transcription">
+                  {detailWord.transcription}
+                </Text>
+              </View>
+
+              <View style={styles.spacerSmall} />
+
+              <Pressable
+                testID="detail-audio-button"
+                accessibilityRole="button"
+                accessibilityLabel={t('study.audio')}
+                onPress={() => speakWord(detailWord)}
+                style={({ pressed }) => [
+                  styles.audioButton,
+                  pressed && styles.audioButtonPressed,
+                ]}
+              >
+                <SpeakerIcon size={60} color={colors.white} />
+              </Pressable>
+
+              <View style={styles.spacerSmall} />
+
+              <View style={styles.revealedBottom}>
+                <Text style={styles.russianWord}>{detailWord.russian}</Text>
+                <Text style={styles.partOfSpeech}>
+                  {t(`partOfSpeech.${detailWord.partOfSpeech}`)}
+                </Text>
+              </View>
+
+              <View style={styles.spacerLarge} />
+            </View>
+          </View>
+        </View>
+      );
+    }
+
+    return (
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <Pressable
+            testID="summary-back-button"
+            accessibilityRole="button"
+            accessibilityLabel={t('study.back')}
+            hitSlop={12}
+            onPress={onExit}
+            style={({ pressed }) => [
+              styles.headerBack,
+              pressed && styles.headerBackPressed,
+            ]}
+          >
+            <BackIcon size={26} color={colors.pink} />
+          </Pressable>
+          <Text style={styles.headerTitle} testID="study-header">
+            {t('study.greatJob')}
+          </Text>
+        </View>
+
+        <Text style={styles.summaryLabel} testID="summary-count">
+          {t('study.flashcardsLabel', { n: summary.length })}
+        </Text>
+
+        <View style={styles.summaryList}>
+          {summary.map((word, index) => (
+            <Pressable
+              key={word.id}
+              testID={`summary-card-${index}`}
+              accessibilityRole="button"
+              onPress={() => setDetailWord(word)}
+              style={({ pressed }) => [
+                styles.summaryRow,
+                index < summary.length - 1 && styles.summaryRowDivider,
+                pressed && styles.summaryRowPressed,
+              ]}
+            >
+              <View style={styles.summaryRowText}>
+                <Text style={styles.summaryEnglish}>{word.english}</Text>
+                <Text style={styles.summaryRussian}>{word.russian}</Text>
+              </View>
+              <View style={styles.summaryChevron}>
+                <BackIcon size={20} color={colors.textMuted} />
+              </View>
+            </Pressable>
+          ))}
+        </View>
+
+        <View style={styles.summaryFooter}>
+          <Pressable
+            testID="continue-learning-button"
+            accessibilityRole="button"
+            onPress={handleContinueLearning}
+            style={({ pressed }) => [
+              styles.primaryButton,
+              pressed && styles.primaryButtonPressed,
+            ]}
+          >
+            <Text style={styles.primaryButtonText}>
+              {t('study.continueLearning')}
+            </Text>
+          </Pressable>
+        </View>
       </View>
     );
   }
@@ -796,5 +940,73 @@ const styles = StyleSheet.create({
     color: colors.white,
     fontSize: 17,
     fontWeight: '600',
+  },
+  summaryChevron: {
+    transform: [{ rotate: '180deg' }],
+    marginLeft: spacing.sm,
+  },
+  summaryLabel: {
+    marginHorizontal: spacing.lg,
+    marginBottom: spacing.sm,
+    fontSize: 14,
+    fontWeight: '500',
+    color: colors.textMuted,
+    letterSpacing: 0.5,
+  },
+  summaryList: {
+    marginHorizontal: spacing.sm,
+    borderRadius: radius.card,
+    backgroundColor: colors.card,
+    overflow: 'hidden',
+  },
+  summaryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 14,
+    paddingHorizontal: spacing.md,
+  },
+  summaryRowDivider: {
+    borderBottomWidth: 1,
+    borderBottomColor: colors.background,
+  },
+  summaryRowPressed: {
+    backgroundColor: colors.background,
+  },
+  summaryRowText: {
+    flex: 1,
+  },
+  summaryEnglish: {
+    fontSize: 22,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  summaryRussian: {
+    marginTop: 2,
+    fontSize: 20,
+    fontWeight: '400',
+    color: colors.text,
+  },
+  summaryFooter: {
+    marginTop: 'auto',
+    paddingHorizontal: spacing.sm,
+    paddingBottom: spacing.lg,
+  },
+  primaryButton: {
+    width: '100%',
+    height: 60,
+    borderRadius: radius.button,
+    backgroundColor: colors.pink,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+  },
+  primaryButtonPressed: {
+    backgroundColor: colors.pinkPressed,
+  },
+  primaryButtonText: {
+    fontSize: 19,
+    fontWeight: '500',
+    color: colors.white,
+    textAlign: 'center',
   },
 });
