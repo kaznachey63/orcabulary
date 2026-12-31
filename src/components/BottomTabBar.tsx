@@ -1,7 +1,15 @@
 import type { ReactElement } from 'react';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Animated,
+  PanResponder,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import type { LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GearIcon, LearnIcon, ProfileIcon } from './TabIcons';
@@ -16,11 +24,77 @@ interface BottomTabBarProps {
   onChange: (tab: MainTab) => void;
 }
 
+const TAB_ORDER: MainTab[] = ['learn', 'settings', 'profile'];
+const TAB_PADDING = 4;
+
 export function BottomTabBar({ active, onChange }: BottomTabBarProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const insets = useSafeAreaInsets();
+  const [trackWidth, setTrackWidth] = useState(0);
+
+  const activeIndex = Math.max(0, TAB_ORDER.indexOf(active));
+  const activeIndexRef = useRef(activeIndex);
+  activeIndexRef.current = activeIndex;
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+
+  const tabWidth = trackWidth > 0 ? (trackWidth - TAB_PADDING * 2) / TAB_ORDER.length : 0;
+  const tabWidthRef = useRef(tabWidth);
+  tabWidthRef.current = tabWidth;
+
+  const translateX = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (tabWidth <= 0) return;
+    Animated.timing(translateX, {
+      toValue: activeIndex * tabWidth,
+      duration: 200,
+      useNativeDriver: true,
+    }).start();
+  }, [activeIndex, tabWidth, translateX]);
+
+  function handleLayout(event: LayoutChangeEvent): void {
+    setTrackWidth(event.nativeEvent.layout.width);
+  }
+
+  function settle(dx: number): void {
+    const width = tabWidthRef.current;
+    if (width <= 0) return;
+    const start = activeIndexRef.current;
+    const target = Math.max(
+      0,
+      Math.min(TAB_ORDER.length - 1, Math.round(start + dx / width)),
+    );
+    Animated.timing(translateX, {
+      toValue: target * width,
+      duration: 180,
+      useNativeDriver: true,
+    }).start();
+    const tab = TAB_ORDER[target];
+    if (tab && target !== start) onChangeRef.current(tab);
+  }
+
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: (_event, gesture) =>
+        Math.abs(gesture.dx) > Math.abs(gesture.dy),
+      onPanResponderMove: (_event, gesture) => {
+        const width = tabWidthRef.current;
+        if (width <= 0) return;
+        const start = activeIndexRef.current;
+        const clamped = Math.max(
+          0,
+          Math.min(TAB_ORDER.length - 1, start + gesture.dx / width),
+        );
+        translateX.setValue(clamped * width);
+      },
+      onPanResponderRelease: (_event, gesture) => settle(gesture.dx),
+      onPanResponderTerminate: () => settle(0),
+    }),
+  ).current;
 
   const tabs: { key: MainTab; label: string; icon: (color: string) => ReactElement }[] = [
     {
@@ -41,42 +115,67 @@ export function BottomTabBar({ active, onChange }: BottomTabBarProps) {
   ];
 
   return (
-    <View style={[styles.bar, { paddingBottom: spacing.sm + insets.bottom }]}>
-      {tabs.map((tab) => {
-        const isActive = tab.key === active;
-        const color = isActive ? colors.pink : colors.textMuted;
-        return (
-          <Pressable
-            key={tab.key}
-            testID={`tab-${tab.key}`}
-            accessibilityRole="button"
-            accessibilityLabel={tab.label}
-            onPress={() => onChange(tab.key)}
-            style={styles.tab}
-          >
-            {tab.icon(color)}
-            <Text style={[styles.label, { color }]}>{tab.label}</Text>
-          </Pressable>
-        );
-      })}
+    <View style={[styles.wrapper, { paddingBottom: spacing.xs + insets.bottom }]}>
+      <View style={styles.bar} onLayout={handleLayout}>
+        {tabWidth > 0 && (
+          <Animated.View
+            {...panResponder.panHandlers}
+            style={[
+              styles.thumb,
+              { width: tabWidth, transform: [{ translateX }] },
+            ]}
+          />
+        )}
+        {tabs.map((tab) => {
+          const isActive = tab.key === active;
+          const color = isActive ? colors.pink : colors.textMuted;
+          return (
+            <Pressable
+              key={tab.key}
+              testID={`tab-${tab.key}`}
+              accessibilityRole="button"
+              accessibilityLabel={tab.label}
+              onPress={() => onChange(tab.key)}
+              style={styles.tab}
+            >
+              {tab.icon(color)}
+              <Text style={[styles.label, { color }]}>{tab.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
 
 function makeStyles(colors: Palette) {
   return StyleSheet.create({
-    bar: {
-      flexDirection: 'row',
+    wrapper: {
       borderTopWidth: 1,
       borderTopColor: colors.segment,
       backgroundColor: colors.card,
-      paddingTop: spacing.sm,
+      paddingTop: spacing.xs,
+      paddingHorizontal: spacing.sm,
+    },
+    bar: {
+      flexDirection: 'row',
+      padding: TAB_PADDING,
+      borderRadius: 18,
+    },
+    thumb: {
+      position: 'absolute',
+      top: TAB_PADDING,
+      bottom: TAB_PADDING,
+      left: TAB_PADDING,
+      borderRadius: 14,
+      backgroundColor: colors.background,
     },
     tab: {
       flex: 1,
       alignItems: 'center',
       justifyContent: 'center',
       gap: 2,
+      paddingVertical: spacing.xs,
     },
     label: {
       fontSize: 12,

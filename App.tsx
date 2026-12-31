@@ -119,7 +119,16 @@ function StudyScreenWrapper({ navigation, repository, settings }: StudyScreenWra
   }, [repository]);
 
   return (
-    <View style={[styles.flex, { backgroundColor: colors.background, paddingTop: insets.top }]}>
+    <View
+      style={[
+        styles.flex,
+        {
+          backgroundColor: colors.background,
+          paddingTop: insets.top,
+          paddingBottom: insets.bottom,
+        },
+      ]}
+    >
       <StudyScreen
         repository={repository}
         repetitionSize={settings.repetitionSize}

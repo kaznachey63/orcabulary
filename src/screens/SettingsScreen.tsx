@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { SegmentedControl } from '../components/SegmentedControl';
 import { localDateKey, splitDuration } from '../domain/stats';
 import {
   DAILY_GOAL_OPTIONS,
@@ -28,35 +29,6 @@ const LANGUAGES: { code: AppLanguage; label: string }[] = [
   { code: 'ru', label: 'Русский' },
   { code: 'en', label: 'English' },
 ];
-
-function Chip({
-  label,
-  active,
-  onPress,
-  testID,
-}: {
-  label: string;
-  active: boolean;
-  onPress: () => void;
-  testID: string;
-}) {
-  const { colors } = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
-  return (
-    <Pressable
-      testID={testID}
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.chip,
-        active && styles.chipActive,
-        pressed && !active && styles.chipPressed,
-      ]}
-    >
-      <Text style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
-    </Pressable>
-  );
-}
 
 export function SettingsScreen({
   repository,
@@ -202,56 +174,45 @@ export function SettingsScreen({
       <Text style={styles.hint}>{t('settings.accountStub')}</Text>
 
       <Text style={styles.sectionLabel}>{t('settings.theme')}</Text>
-      <View style={styles.row}>
-        {THEME_OPTIONS.map((mode: ThemeMode) => (
-          <Chip
-            key={mode}
-            testID={`theme-${mode}`}
-            label={t(`settings.themeOptions.${mode}`)}
-            active={settings.theme === mode}
-            onPress={() => onChangeSettings({ ...settings, theme: mode })}
-          />
-        ))}
-      </View>
+      <SegmentedControl<ThemeMode>
+        options={THEME_OPTIONS.map((mode) => ({
+          value: mode,
+          label: t(`settings.themeOptions.${mode}`),
+        }))}
+        value={settings.theme}
+        onChange={(theme) => onChangeSettings({ ...settings, theme })}
+        testIDPrefix="theme"
+      />
 
       <Text style={styles.sectionLabel}>{t('settings.language')}</Text>
-      <View style={styles.row}>
-        {LANGUAGES.map((lang) => (
-          <Chip
-            key={lang.code}
-            testID={`language-${lang.code}`}
-            label={lang.label}
-            active={settings.language === lang.code}
-            onPress={() => onChangeSettings({ ...settings, language: lang.code })}
-          />
-        ))}
-      </View>
+      <SegmentedControl<AppLanguage>
+        options={LANGUAGES.map((lang) => ({ value: lang.code, label: lang.label }))}
+        value={settings.language}
+        onChange={(language) => onChangeSettings({ ...settings, language })}
+        testIDPrefix="language"
+      />
 
       <Text style={styles.sectionLabel}>{t('settings.repetitionSize')}</Text>
-      <View style={styles.row}>
-        {REPETITION_SIZE_OPTIONS.map((size) => (
-          <Chip
-            key={size}
-            testID={`repetition-size-${size}`}
-            label={String(size)}
-            active={settings.repetitionSize === size}
-            onPress={() => onChangeSettings({ ...settings, repetitionSize: size })}
-          />
-        ))}
-      </View>
+      <SegmentedControl<number>
+        options={REPETITION_SIZE_OPTIONS.map((size) => ({
+          value: size,
+          label: String(size),
+        }))}
+        value={settings.repetitionSize}
+        onChange={(repetitionSize) => onChangeSettings({ ...settings, repetitionSize })}
+        testIDPrefix="repetition-size"
+      />
 
       <Text style={styles.sectionLabel}>{t('settings.dailyGoal')}</Text>
-      <View style={styles.row}>
-        {DAILY_GOAL_OPTIONS.map((goal) => (
-          <Chip
-            key={goal}
-            testID={`daily-goal-${goal}`}
-            label={String(goal)}
-            active={settings.dailyGoal === goal}
-            onPress={() => onChangeSettings({ ...settings, dailyGoal: goal })}
-          />
-        ))}
-      </View>
+      <SegmentedControl<number>
+        options={DAILY_GOAL_OPTIONS.map((goal) => ({
+          value: goal,
+          label: String(goal),
+        }))}
+        value={settings.dailyGoal}
+        onChange={(dailyGoal) => onChangeSettings({ ...settings, dailyGoal })}
+        testIDPrefix="daily-goal"
+      />
 
       <Text style={styles.sectionLabel}>{t('settings.statistics')}</Text>
       <View style={styles.group}>
