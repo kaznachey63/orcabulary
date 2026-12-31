@@ -45,6 +45,7 @@ export function SegmentedControl<T extends string | number>({
 
   const segmentWidth = trackWidth > 0 ? (trackWidth - PADDING * 2) / options.length : 0;
   const translateX = useRef(new Animated.Value(0)).current;
+  const scale = useRef(new Animated.Value(1)).current;
 
   const segWidthRef = useRef(segmentWidth);
   segWidthRef.current = segmentWidth;
@@ -90,6 +91,14 @@ export function SegmentedControl<T extends string | number>({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: (_event, gesture) =>
         Math.abs(gesture.dx) > Math.abs(gesture.dy),
+      onPanResponderGrant: () => {
+        Animated.spring(scale, {
+          toValue: 1.06,
+          speed: 30,
+          bounciness: 0,
+          useNativeDriver: true,
+        }).start();
+      },
       onPanResponderMove: (_event, gesture) => {
         const width = segWidthRef.current;
         if (width <= 0) return;
@@ -101,8 +110,24 @@ export function SegmentedControl<T extends string | number>({
         );
         translateX.setValue(clamped * width);
       },
-      onPanResponderRelease: (_event, gesture) => settle(gesture.dx),
-      onPanResponderTerminate: () => settle(0),
+      onPanResponderRelease: (_event, gesture) => {
+        settle(gesture.dx);
+        Animated.spring(scale, {
+          toValue: 1,
+          speed: 20,
+          bounciness: 6,
+          useNativeDriver: true,
+        }).start();
+      },
+      onPanResponderTerminate: () => {
+        settle(0);
+        Animated.spring(scale, {
+          toValue: 1,
+          speed: 20,
+          bounciness: 6,
+          useNativeDriver: true,
+        }).start();
+      },
     }),
   ).current;
 
@@ -115,7 +140,7 @@ export function SegmentedControl<T extends string | number>({
             styles.thumb,
             {
               width: segmentWidth,
-              transform: [{ translateX }],
+              transform: [{ translateX }, { scale }],
             },
           ]}
         />
@@ -155,7 +180,14 @@ function makeStyles(colors: Palette) {
       bottom: PADDING,
       left: PADDING,
       borderRadius: radius.button - 2,
-      backgroundColor: colors.pink,
+      backgroundColor: colors.glass,
+      borderWidth: 1,
+      borderColor: colors.glassBorder,
+      shadowColor: '#000000',
+      shadowOpacity: 0.18,
+      shadowRadius: 6,
+      shadowOffset: { width: 0, height: 2 },
+      elevation: 3,
     },
     segment: {
       flex: 1,
@@ -171,7 +203,8 @@ function makeStyles(colors: Palette) {
       textAlign: 'center',
     },
     labelActive: {
-      color: colors.white,
+      color: colors.pink,
+      fontWeight: '600',
     },
   });
 }

@@ -12,6 +12,9 @@ export interface Palette {
   white: string;
   danger: string;
   success: string;
+  /** Полупрозрачное «стекло» для ползунков (без нативного Liquid Glass, iOS 18 и ниже). */
+  glass: string;
+  glassBorder: string;
 }
 
 export const lightColors: Palette = {
@@ -28,6 +31,8 @@ export const lightColors: Palette = {
   white: '#FFFFFF',
   danger: '#D93025',
   success: '#2E9B5F',
+  glass: 'rgba(255, 255, 255, 0.78)',
+  glassBorder: 'rgba(255, 255, 255, 0.95)',
 };
 
 export const darkColors: Palette = {
@@ -44,6 +49,8 @@ export const darkColors: Palette = {
   white: '#FFFFFF',
   danger: '#FF453A',
   success: '#30D158',
+  glass: 'rgba(255, 255, 255, 0.14)',
+  glassBorder: 'rgba(255, 255, 255, 0.22)',
 };
 
 /** Светлая палитра по умолчанию (для совместимости). */

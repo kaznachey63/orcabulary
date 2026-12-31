@@ -45,6 +45,7 @@ export function BottomTabBar({ active, onChange }: BottomTabBarProps) {
   tabWidthRef.current = tabWidth;
 
   const translateX = useRef(new Animated.Value(0)).current;
+  const scale = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
     if (tabWidth <= 0) return;
@@ -81,6 +82,14 @@ export function BottomTabBar({ active, onChange }: BottomTabBarProps) {
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: (_event, gesture) =>
         Math.abs(gesture.dx) > Math.abs(gesture.dy),
+      onPanResponderGrant: () => {
+        Animated.spring(scale, {
+          toValue: 1.05,
+          speed: 30,
+          bounciness: 0,
+          useNativeDriver: true,
+        }).start();
+      },
       onPanResponderMove: (_event, gesture) => {
         const width = tabWidthRef.current;
         if (width <= 0) return;
@@ -91,8 +100,24 @@ export function BottomTabBar({ active, onChange }: BottomTabBarProps) {
         );
         translateX.setValue(clamped * width);
       },
-      onPanResponderRelease: (_event, gesture) => settle(gesture.dx),
-      onPanResponderTerminate: () => settle(0),
+      onPanResponderRelease: (_event, gesture) => {
+        settle(gesture.dx);
+        Animated.spring(scale, {
+          toValue: 1,
+          speed: 20,
+          bounciness: 6,
+          useNativeDriver: true,
+        }).start();
+      },
+      onPanResponderTerminate: () => {
+        settle(0);
+        Animated.spring(scale, {
+          toValue: 1,
+          speed: 20,
+          bounciness: 6,
+          useNativeDriver: true,
+        }).start();
+      },
     }),
   ).current;
 
@@ -122,7 +147,7 @@ export function BottomTabBar({ active, onChange }: BottomTabBarProps) {
             {...panResponder.panHandlers}
             style={[
               styles.thumb,
-              { width: tabWidth, transform: [{ translateX }] },
+              { width: tabWidth, transform: [{ translateX }, { scale }] },
             ]}
           />
         )}
@@ -168,7 +193,14 @@ function makeStyles(colors: Palette) {
       bottom: TAB_PADDING,
       left: TAB_PADDING,
       borderRadius: 14,
-      backgroundColor: colors.background,
+      backgroundColor: colors.glass,
+      borderWidth: 1,
+      borderColor: colors.glassBorder,
+      shadowColor: '#000000',
+      shadowOpacity: 0.18,
+      shadowRadius: 6,
+      shadowOffset: { width: 0, height: 2 },
+      elevation: 3,
     },
     tab: {
       flex: 1,
