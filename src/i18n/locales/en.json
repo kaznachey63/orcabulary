@@ -26,6 +26,32 @@
     "enhancedMessage": "You've collected 5 words that are hard to remember.",
     "ok": "OK"
   },
+  "tabs": {
+    "learn": "Learn",
+    "settings": "Settings",
+    "profile": "Profile"
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "repetitionSize": "Cards in enhanced repetition",
+    "dailyGoal": "Daily card goal",
+    "statistics": "Statistics",
+    "timeTotal": "Total learning time",
+    "timeToday": "Learning time today",
+    "durationHoursMinutes": "{{h}} h {{m}} min",
+    "durationMinutes": "{{m}} min",
+    "durationSeconds": "{{s}} s"
+  },
+  "profile": {
+    "title": "Profile",
+    "todayGoal": "Today's goal",
+    "progress": "{{done}} of {{goal}}",
+    "goalDone": "Goal reached — great job! You can rest.",
+    "goalInProgress": "Goal in progress — {{left}} left",
+    "goalAlertTitle": "Well done!",
+    "goalAlertMessage": "Daily goal reached, you can rest!"
+  },
   "loading": "Loading…",
   "error": {
     "title": "Error",

@@ -1,6 +1,9 @@
 import { dictionary } from '../data/dictionary';
+import { DEFAULT_SETTINGS } from '../domain/types';
 import type {
   Answer,
+  AppSettings,
+  DailyStats,
   RepetitionSession,
   RepetitionStage,
   ReviewEvent,
@@ -22,6 +25,8 @@ export function createMemoryRepository(
   const events: ReviewEvent[] = [];
   let eventCounter = 0;
   let session: RepetitionSession | null = null;
+  let settings: AppSettings = { ...DEFAULT_SETTINGS };
+  const dailyStats = new Map<string, DailyStats>();
 
   return {
     async init(): Promise<void> {
@@ -85,6 +90,57 @@ export function createMemoryRepository(
 
     async clearRepetitionSession(): Promise<void> {
       session = null;
+    },
+
+    async getSettings(): Promise<AppSettings> {
+      return { ...settings };
+    },
+
+    async saveSettings(next: AppSettings): Promise<void> {
+      settings = { ...next };
+    },
+
+    async getDailyStats(date: string): Promise<DailyStats> {
+      return (
+        dailyStats.get(date) ?? {
+          date,
+          cards: 0,
+          learningSeconds: 0,
+          goalAlertShown: false,
+        }
+      );
+    },
+
+    async addDailyCards(date: string, count: number): Promise<DailyStats> {
+      const current = await this.getDailyStats(date);
+      const next: DailyStats = {
+        ...current,
+        cards: current.cards + Math.max(0, Math.floor(count)),
+      };
+      dailyStats.set(date, next);
+      return { ...next };
+    },
+
+    async addLearningSeconds(date: string, seconds: number): Promise<void> {
+      if (seconds <= 0) return;
+      const current = await this.getDailyStats(date);
+      dailyStats.set(date, {
+        ...current,
+        learningSeconds: current.learningSeconds + Math.floor(seconds),
+      });
+    },
+
+    async markGoalAlertShown(date: string): Promise<void> {
+      const current = await this.getDailyStats(date);
+      dailyStats.set(date, { ...current, goalAlertShown: true });
+    },
+
+    async getTotalLearningSeconds(): Promise<number> {
+      let total = 0;
+      for (const stats of dailyStats.values()) {
+        total += stats.learningSeconds;
+      }
+      return total;
     },
   };
 }

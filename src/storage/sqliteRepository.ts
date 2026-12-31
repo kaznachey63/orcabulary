@@ -2,8 +2,11 @@ import { randomUUID } from 'expo-crypto';
 import * as SQLite from 'expo-sqlite';
 
 import { dictionary } from '../data/dictionary';
+import { DEFAULT_SETTINGS } from '../domain/types';
 import type {
   Answer,
+  AppSettings,
+  DailyStats,
   PartOfSpeech,
   RepetitionSession,
   RepetitionStage,
@@ -41,6 +44,18 @@ interface EventRow {
 interface SessionRow {
   stage: string;
   word_ids: string;
+}
+
+interface SettingRow {
+  key: string;
+  value: string;
+}
+
+interface DailyStatsRow {
+  date: string;
+  cards: number;
+  learning_seconds: number;
+  goal_alert_shown: number;
 }
 
 export function createSqliteRepository(): LearningRepository {
@@ -234,6 +249,115 @@ export function createSqliteRepository(): LearningRepository {
     async clearRepetitionSession(): Promise<void> {
       const database = await getDb();
       await database.runAsync(`DELETE FROM repetition_session WHERE id = 1`);
+    },
+
+    async getSettings(): Promise<AppSettings> {
+      const database = await getDb();
+      const rows = await database.getAllAsync<SettingRow>(
+        `SELECT key, value FROM app_settings`,
+      );
+      const map = new Map(rows.map((row) => [row.key, row.value]));
+      const language = map.get('language');
+      const repetitionSize = Number(map.get('repetitionSize'));
+      const dailyGoal = Number(map.get('dailyGoal'));
+
+      return {
+        language:
+          language === 'ru' || language === 'en'
+            ? language
+            : DEFAULT_SETTINGS.language,
+        repetitionSize:
+          Number.isFinite(repetitionSize) && repetitionSize > 0
+            ? repetitionSize
+            : DEFAULT_SETTINGS.repetitionSize,
+        dailyGoal:
+          Number.isFinite(dailyGoal) && dailyGoal > 0
+            ? dailyGoal
+            : DEFAULT_SETTINGS.dailyGoal,
+      };
+    },
+
+    async saveSettings(settings: AppSettings): Promise<void> {
+      const database = await getDb();
+      const entries: [string, string][] = [
+        ['language', settings.language],
+        ['repetitionSize', String(settings.repetitionSize)],
+        ['dailyGoal', String(settings.dailyGoal)],
+      ];
+      await database.withTransactionAsync(async () => {
+        for (const [key, value] of entries) {
+          await database.runAsync(
+            `INSERT INTO app_settings (key, value) VALUES (?, ?)
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+            [key, value],
+          );
+        }
+      });
+    },
+
+    async getDailyStats(date: string): Promise<DailyStats> {
+      const database = await getDb();
+      const row = await database.getFirstAsync<DailyStatsRow>(
+        `SELECT date, cards, learning_seconds, goal_alert_shown
+         FROM daily_stats WHERE date = ?`,
+        [date],
+      );
+      if (!row) {
+        return {
+          date,
+          cards: 0,
+          learningSeconds: 0,
+          goalAlertShown: false,
+        };
+      }
+      return {
+        date: row.date,
+        cards: row.cards,
+        learningSeconds: row.learning_seconds,
+        goalAlertShown: row.goal_alert_shown !== 0,
+      };
+    },
+
+    async addDailyCards(date: string, count: number): Promise<DailyStats> {
+      const database = await getDb();
+      const delta = Math.max(0, Math.floor(count));
+      await database.runAsync(
+        `INSERT INTO daily_stats (date, cards, learning_seconds, goal_alert_shown)
+         VALUES (?, ?, 0, 0)
+         ON CONFLICT(date) DO UPDATE SET cards = cards + excluded.cards`,
+        [date, delta],
+      );
+      return this.getDailyStats(date);
+    },
+
+    async addLearningSeconds(date: string, seconds: number): Promise<void> {
+      const delta = Math.floor(seconds);
+      if (delta <= 0) return;
+      const database = await getDb();
+      await database.runAsync(
+        `INSERT INTO daily_stats (date, cards, learning_seconds, goal_alert_shown)
+         VALUES (?, 0, ?, 0)
+         ON CONFLICT(date) DO UPDATE SET learning_seconds = learning_seconds + excluded.learning_seconds`,
+        [date, delta],
+      );
+    },
+
+    async markGoalAlertShown(date: string): Promise<void> {
+      const database = await getDb();
+      await database.runAsync(
+        `INSERT INTO daily_stats (date, cards, learning_seconds, goal_alert_shown)
+         VALUES (?, 0, 0, 1)
+         ON CONFLICT(date) DO UPDATE SET goal_alert_shown = 1`,
+        [date],
+      );
+    },
+
+    async getTotalLearningSeconds(): Promise<number> {
+      const database = await getDb();
+      const row = await database.getFirstAsync<{ total: number | null }>(
+        `SELECT SUM(learning_seconds) AS total FROM daily_stats`,
+      );
+      return row?.total ?? 0;
     },
   };
 }

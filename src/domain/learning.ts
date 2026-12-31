@@ -76,10 +76,13 @@ export function markWordsLearned(
 }
 
 /**
- * Сколько сегментов из 5 заполнено (розовые).
+ * Сколько сегментов из `slots` заполнено (розовые).
  */
-export function filledSegments(difficultCount: number): number {
-  return Math.max(0, Math.min(MAX_DIFFICULT_SLOTS, difficultCount));
+export function filledSegments(
+  difficultCount: number,
+  slots: number = MAX_DIFFICULT_SLOTS,
+): number {
+  return Math.max(0, Math.min(slots, difficultCount));
 }
 
 export interface ApplyAnswerResult {
@@ -98,8 +101,16 @@ export function applyAnswer(params: {
   currentWordId: string;
   answer: Answer;
   now?: number;
+  /** Порог запуска усиленной репетиции (по умолчанию 5). */
+  threshold?: number;
 }): ApplyAnswerResult {
-  const { words, currentWordId, answer, now = Date.now() } = params;
+  const {
+    words,
+    currentWordId,
+    answer,
+    now = Date.now(),
+    threshold = MAX_DIFFICULT_SLOTS,
+  } = params;
 
   const difficultBefore = difficultWordIds(words);
 
@@ -114,8 +125,7 @@ export function applyAnswer(params: {
     words: updatedWords,
     difficultIds: difficultAfter,
     reachedThreshold:
-      difficultBefore.length < MAX_DIFFICULT_SLOTS &&
-      difficultAfter.length >= MAX_DIFFICULT_SLOTS,
+      difficultBefore.length < threshold && difficultAfter.length >= threshold,
     nextWord: pickNextWord(updatedWords, currentWordId),
   };
 }

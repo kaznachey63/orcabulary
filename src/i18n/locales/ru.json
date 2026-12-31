@@ -26,6 +26,32 @@
     "enhancedMessage": "Накопилось 5 слов, которые вы плохо запоминаете.",
     "ok": "ОК"
   },
+  "tabs": {
+    "learn": "Изучение",
+    "settings": "Настройки",
+    "profile": "Профиль"
+  },
+  "settings": {
+    "title": "Настройки",
+    "language": "Язык",
+    "repetitionSize": "Карточек в усиленной репетиции",
+    "dailyGoal": "Норма карточек в день",
+    "statistics": "Статистика",
+    "timeTotal": "Время обучения всего",
+    "timeToday": "Время обучения сегодня",
+    "durationHoursMinutes": "{{h}} ч {{m}} мин",
+    "durationMinutes": "{{m}} мин",
+    "durationSeconds": "{{s}} с"
+  },
+  "profile": {
+    "title": "Профиль",
+    "todayGoal": "Цель на сегодня",
+    "progress": "{{done}} из {{goal}}",
+    "goalDone": "Цель выполнена — ты молодец! Можешь отдыхать.",
+    "goalInProgress": "Цель ещё в процессе — осталось {{left}}",
+    "goalAlertTitle": "Молодец!",
+    "goalAlertMessage": "Норма выполнена, можешь отдыхать!"
+  },
   "loading": "Загрузка…",
   "error": {
     "title": "Ошибка",

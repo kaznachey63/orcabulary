@@ -45,6 +45,35 @@ export interface WordProgress {
 
 export type Answer = 'remember' | 'forget';
 
+/** Языки интерфейса (совпадают с локалями i18n). */
+export type AppLanguage = 'ru' | 'en';
+
+/** Настройки приложения (хранятся в SQLite app_settings). */
+export interface AppSettings {
+  language: AppLanguage;
+  /** Сколько карточек в группе усиленной репетиции. */
+  repetitionSize: number;
+  /** Дневная норма карточек. */
+  dailyGoal: number;
+}
+
+export const REPETITION_SIZE_OPTIONS = [5, 7, 10] as const;
+export const DAILY_GOAL_OPTIONS = [5, 10, 15, 20, 30] as const;
+
+export const DEFAULT_SETTINGS: AppSettings = {
+  language: 'ru',
+  repetitionSize: 5,
+  dailyGoal: 15,
+};
+
+/** Статистика за день (локальная дата YYYY-MM-DD). */
+export interface DailyStats {
+  date: string;
+  cards: number;
+  learningSeconds: number;
+  goalAlertShown: boolean;
+}
+
 /** Этапы усиленной репетиции. */
 export type RepetitionStage = 'memorize' | 'quiz' | 'compose' | 'type';
 

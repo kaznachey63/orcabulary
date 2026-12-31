@@ -234,6 +234,31 @@ export const migrations: Migration[] = [
       `);
     },
   },
+  {
+    // Настройки (язык, размер репетиции, дневная норма) и дневная статистика.
+    // Dev-режим: заодно сбрасываем прогресс, сессию и статистику.
+    version: 20,
+    async up(db: SQLiteDatabase): Promise<void> {
+      await db.execAsync(`
+        CREATE TABLE IF NOT EXISTS app_settings (
+          key TEXT PRIMARY KEY NOT NULL,
+          value TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS daily_stats (
+          date TEXT PRIMARY KEY NOT NULL,
+          cards INTEGER NOT NULL DEFAULT 0,
+          learning_seconds INTEGER NOT NULL DEFAULT 0,
+          goal_alert_shown INTEGER NOT NULL DEFAULT 0
+        );
+
+        DELETE FROM review_events;
+        DELETE FROM word_progress;
+        DELETE FROM repetition_session;
+        DELETE FROM daily_stats;
+      `);
+    },
+  },
 ];
 
 export function getSchemaVersion(): number {

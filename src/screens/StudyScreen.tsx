@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import * as Speech from 'expo-speech';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BackIcon } from '../components/BackIcon';
 import { ComposeStage } from '../components/ComposeStage';
@@ -23,17 +23,21 @@ import {
   pickNextWord,
 } from '../domain/learning';
 import { buildTranslationOptions, shuffle } from '../domain/quiz';
+import { localDateKey } from '../domain/stats';
 import type {
   Answer,
   RepetitionStage,
   WordRecord,
 } from '../domain/types';
-import { MAX_DIFFICULT_SLOTS } from '../domain/types';
 import type { LearningRepository } from '../storage/types';
 import { colors, radius, spacing } from '../theme';
 
 interface StudyScreenProps {
   repository: LearningRepository;
+  /** Сколько карточек в группе усиленной репетиции. */
+  repetitionSize: number;
+  /** Дневная норма карточек. */
+  dailyGoal: number;
   onExit: () => void;
 }
 
@@ -73,7 +77,12 @@ function buildRepetitionAtStage(
   };
 }
 
-export function StudyScreen({ repository, onExit }: StudyScreenProps) {
+export function StudyScreen({
+  repository,
+  repetitionSize,
+  dailyGoal,
+  onExit,
+}: StudyScreenProps) {
   const { t } = useTranslation();
 
   const [words, setWords] = useState<WordRecord[] | null>(null);
@@ -120,7 +129,7 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
               console.error('[StudyScreen] clear stale session failed', error);
             });
           }
-        } else if (loadedDifficultIds.length >= MAX_DIFFICULT_SLOTS) {
+        } else if (loadedDifficultIds.length >= repetitionSize) {
           // Сессия не сохранилась (например, приложение закрыли сразу после 5-го «Не помню»),
           // но группа уже набрана — сразу встречаем усиленную репетицию.
           const list = difficultWords(loadedWords);
@@ -253,9 +262,26 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
     });
   }
 
+  /** Начисляет карточки в дневную норму и один раз в день показывает алерт о выполнении. */
+  async function recordDailyCards(count: number): Promise<void> {
+    const today = localDateKey();
+    try {
+      const stats = await repository.addDailyCards(today, count);
+      if (!stats.goalAlertShown && stats.cards >= dailyGoal) {
+        await repository.markGoalAlertShown(today);
+        Alert.alert(t('profile.goalAlertTitle'), t('profile.goalAlertMessage'), [
+          { text: t('study.ok') },
+        ]);
+      }
+    } catch (error) {
+      console.error('[StudyScreen] record daily cards failed', error);
+    }
+  }
+
   function finishRepetition(order: readonly WordRecord[]): void {
     Keyboard.dismiss();
     const learnedIds = order.map((word) => word.id);
+    void recordDailyCards(order.length);
     void repository.markWordsLearned(learnedIds).catch((error) => {
       console.error('[StudyScreen] mark memorized words failed', error);
     });
@@ -359,6 +385,7 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
       words,
       currentWordId: currentWord.id,
       answer,
+      threshold: repetitionSize,
     });
 
     try {
@@ -366,6 +393,8 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
     } catch (error) {
       console.error('[StudyScreen] persist answer failed', error);
     }
+
+    void recordDailyCards(1);
 
     void Speech.stop();
 
@@ -605,8 +634,8 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
                   (repetition.type?.filled ?? 0),
       }
     : {
-        total: MAX_DIFFICULT_SLOTS,
-        filled: filledSegments(difficultIds.length),
+        total: repetitionSize,
+        filled: filledSegments(difficultIds.length, repetitionSize),
       };
 
   return (

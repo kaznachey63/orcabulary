@@ -1,5 +1,7 @@
 import type {
   Answer,
+  AppSettings,
+  DailyStats,
   RepetitionSession,
   RepetitionStage,
   ReviewEvent,
@@ -26,4 +28,17 @@ export interface LearningRepository {
   ): Promise<void>;
   /** Очищает сохранённую сессию усиленной репетиции. */
   clearRepetitionSession(): Promise<void>;
+  /** Настройки приложения (отсутствующие — по умолчанию). */
+  getSettings(): Promise<AppSettings>;
+  saveSettings(settings: AppSettings): Promise<void>;
+  /** Статистика за конкретный день (локальная дата YYYY-MM-DD). */
+  getDailyStats(date: string): Promise<DailyStats>;
+  /** Начисляет карточки за день, возвращает обновлённую статистику. */
+  addDailyCards(date: string, count: number): Promise<DailyStats>;
+  /** Добавляет секунды обучения за день. */
+  addLearningSeconds(date: string, seconds: number): Promise<void>;
+  /** Помечает, что алерт о выполненной норме за этот день уже показан. */
+  markGoalAlertShown(date: string): Promise<void>;
+  /** Всего секунд обучения за всё время. */
+  getTotalLearningSeconds(): Promise<number>;
 }
