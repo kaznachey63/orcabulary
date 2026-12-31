@@ -13,7 +13,12 @@ import {
 import { BackspaceIcon } from './BackspaceIcon';
 import { LightbulbIcon } from './LightbulbIcon';
 import { SpeakerIcon } from './SpeakerIcon';
-import { applyHint, shuffleLetters } from '../domain/compose';
+import {
+  applyHint,
+  buildLetterTiles,
+  letterRemaining,
+} from '../domain/compose';
+import type { LetterTile } from '../domain/compose';
 import type { WordRecord } from '../domain/types';
 import { colors, radius, spacing } from '../theme';
 
@@ -44,11 +49,14 @@ export function ComposeStage({ word, onSpeak, onSolved }: ComposeStageProps) {
   const { t } = useTranslation();
   const { width: screenWidth } = useWindowDimensions();
   const target = word.english;
-  const circleSize = letterCircleSize(target.length, screenWidth);
+  const circleSize = letterCircleSize(
+    new Set(target.split('')).size,
+    screenWidth,
+  );
   const letterFontSize = Math.round(circleSize * 0.45);
 
-  const [letters] = useState<string[]>(() => shuffleLetters(target));
-  const [selected, setSelected] = useState<number[]>([]);
+  const [tiles] = useState(() => buildLetterTiles(target));
+  const [selected, setSelected] = useState<string[]>([]);
   const [hintUsed, setHintUsed] = useState(false);
   const [status, setStatus] = useState<ComposeStatus>('editing');
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -60,13 +68,11 @@ export function ComposeStage({ word, onSpeak, onSolved }: ComposeStageProps) {
     };
   }, []);
 
-  const input = selected.map((index) => letters[index] ?? '').join('');
+  const input = selected.join('');
 
-  function commit(nextSelected: number[], usedHint: boolean): void {
+  function commit(nextSelected: string[], usedHint: boolean): void {
     setSelected(nextSelected);
-    const nextInput = nextSelected
-      .map((index) => letters[index] ?? '')
-      .join('');
+    const nextInput = nextSelected.join('');
 
     if (nextInput.length < target.length) {
       setStatus('editing');
@@ -93,10 +99,10 @@ export function ComposeStage({ word, onSpeak, onSolved }: ComposeStageProps) {
     );
   }
 
-  function handleLetter(index: number): void {
+  function handleLetter(tile: LetterTile): void {
     if (status === 'correct' || solvedRef.current) return;
-    if (selected.includes(index)) return;
-    commit([...selected, index], hintUsed);
+    if (letterRemaining(tile, selected) <= 0) return;
+    commit([...selected, tile.char], hintUsed);
   }
 
   function handleBackspace(): void {
@@ -108,7 +114,7 @@ export function ComposeStage({ word, onSpeak, onSolved }: ComposeStageProps) {
 
   function handleHint(): void {
     if (status === 'correct' || solvedRef.current) return;
-    const next = applyHint(target, selected, letters);
+    const next = applyHint(target, selected, tiles);
     setHintUsed(true);
     commit(next, true);
   }
@@ -173,20 +179,20 @@ export function ComposeStage({ word, onSpeak, onSolved }: ComposeStageProps) {
         </View>
 
         <View style={styles.lettersRow}>
-          {letters.map((letter, index) => {
-            const used = selected.includes(index);
-            const repeatCount = letters.filter((item) => item === letter).length;
+          {tiles.map((tile) => {
+            const remaining = letterRemaining(tile, selected);
+            const exhausted = remaining <= 0;
             const badgeSize = Math.max(16, Math.round(circleSize * 0.34));
             return (
               <Pressable
-                key={index}
-                testID={`letter-${index}`}
+                key={tile.char}
+                testID={`letter-${tile.char}`}
                 accessibilityRole="button"
                 accessibilityLabel={
-                  repeatCount > 1 ? `${letter} ${repeatCount}` : letter
+                  tile.count > 1 ? `${tile.char} ${remaining}` : tile.char
                 }
-                disabled={used || status === 'correct'}
-                onPress={() => handleLetter(index)}
+                disabled={exhausted || status === 'correct'}
+                onPress={() => handleLetter(tile)}
                 style={({ pressed }) => [
                   styles.letterButton,
                   {
@@ -194,22 +200,22 @@ export function ComposeStage({ word, onSpeak, onSolved }: ComposeStageProps) {
                     height: circleSize,
                     borderRadius: circleSize / 2,
                   },
-                  used && styles.letterButtonUsed,
-                  pressed && !used && styles.grayButtonPressed,
+                  exhausted && styles.letterButtonUsed,
+                  pressed && !exhausted && styles.grayButtonPressed,
                 ]}
               >
                 <Text
                   style={[
                     styles.letterText,
                     { fontSize: letterFontSize },
-                    used && styles.letterTextUsed,
+                    exhausted && styles.letterTextUsed,
                   ]}
                 >
-                  {letter}
+                  {tile.char}
                 </Text>
-                {repeatCount > 1 && (
+                {tile.count > 1 && remaining > 0 && (
                   <View
-                    testID={`letter-badge-${index}`}
+                    testID={`letter-badge-${tile.char}`}
                     style={[
                       styles.repeatBadge,
                       {
@@ -219,7 +225,6 @@ export function ComposeStage({ word, onSpeak, onSolved }: ComposeStageProps) {
                         top: -badgeSize * 0.05,
                         right: -badgeSize * 0.05,
                       },
-                      used && styles.letterButtonUsed,
                     ]}
                   >
                     <Text
@@ -228,7 +233,7 @@ export function ComposeStage({ word, onSpeak, onSolved }: ComposeStageProps) {
                         { fontSize: Math.round(badgeSize * 0.62) },
                       ]}
                     >
-                      {repeatCount}
+                      {remaining}
                     </Text>
                   </View>
                 )}

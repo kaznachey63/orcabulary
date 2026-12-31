@@ -3,11 +3,12 @@ import { describe, expect, test } from 'bun:test';
 import { dictionary } from '../data/dictionary';
 import {
   applyHint,
+  buildLetterTiles,
   completeComposeTask,
   createComposeState,
   currentComposeTask,
   HINT_GAP,
-  shuffleLetters,
+  letterRemaining,
 } from './compose';
 import type { WordRecord } from './types';
 
@@ -55,7 +56,6 @@ describe('completeComposeTask', () => {
 
     expect(afterHint.filled).toBe(1);
     expect(afterHint.tasks).toHaveLength(baseWords.length);
-    // [w2, w3, w1(repeat), w4, w5]
     expect(afterHint.tasks.map((task) => task.word.id)).toEqual([
       ...state.tasks.slice(1, 1 + HINT_GAP).map((task) => task.word.id),
       first.word.id,
@@ -90,7 +90,6 @@ describe('completeComposeTask', () => {
     const repeatTask = currentComposeTask(afterSecond)!;
     expect(repeatTask.countsSegment).toBe(false);
     const afterRepeatHint = completeComposeTask(afterSecond, true);
-    // filled не вырос за повтор
     expect(afterRepeatHint.filled).toBe(2);
     const afterRepeatClean = completeComposeTask(afterSecond, false);
     expect(afterRepeatClean.filled).toBe(2);
@@ -99,36 +98,69 @@ describe('completeComposeTask', () => {
   });
 });
 
-describe('shuffleLetters', () => {
-  test('сохраняет все буквы и старается отличаться от исходного порядка', () => {
-    for (const word of ['house', 'obligation', 'see', 'a']) {
-      const letters = shuffleLetters(word, sequenceRandom([0.1, 0.7, 0.3]));
-      expect(letters.join('')).not.toBe(
-        word.length > 1 && word !== 'aa' ? word : '',
-      );
-      expect([...letters].sort().join('')).toBe([...word].sort().join(''));
-    }
+describe('buildLetterTiles', () => {
+  test('одна плитка на букву, count = число вхождений', () => {
+    const tiles = buildLetterTiles('obligation', sequenceRandom([0.1, 0.7, 0.3]));
+    expect(tiles).toHaveLength(8);
+    const o = tiles.find((tile) => tile.char === 'o');
+    const i = tiles.find((tile) => tile.char === 'i');
+    expect(o?.count).toBe(2);
+    expect(i?.count).toBe(2);
+    expect(tiles.filter((tile) => tile.char === 'o')).toHaveLength(1);
+    expect(tiles.reduce((sum, tile) => sum + tile.count, 0)).toBe(
+      'obligation'.length,
+    );
   });
 
-  test('слово из одинаковых букв остаётся как есть', () => {
-    expect(shuffleLetters('aaa', sequenceRandom([0.5])).join('')).toBe('aaa');
+  test('порядок уникальных букв перемешан и отличается от исходного', () => {
+    for (const word of ['house', 'obligation', 'see', 'a']) {
+      const tiles = buildLetterTiles(word, sequenceRandom([0.1, 0.7, 0.3]));
+      const unique = [...new Set(word.split(''))];
+      expect(tiles.map((tile) => tile.char).sort()).toEqual([...unique].sort());
+      if (unique.length > 1) {
+        expect(tiles.map((tile) => tile.char).join('')).not.toBe(unique.join(''));
+      }
+    }
+  });
+});
+
+describe('letterRemaining', () => {
+  test('уменьшается с каждым использованием и не уходит в минус', () => {
+    const tiles = buildLetterTiles('book', () => 0);
+    const o = tiles.find((tile) => tile.char === 'o')!;
+    expect(letterRemaining(o, [])).toBe(2);
+    expect(letterRemaining(o, ['o'])).toBe(1);
+    expect(letterRemaining(o, ['o', 'o'])).toBe(0);
+    expect(letterRemaining(o, ['o', 'o', 'o'])).toBe(0);
   });
 });
 
 describe('applyHint', () => {
   test('добавляет следующую правильную букву', () => {
-    const letters = ['o', 'h', 'u', 's', 'e'];
-    expect(applyHint('house', [], letters)).toEqual([1]);
-    expect(applyHint('house', [1, 0], letters)).toEqual([1, 0, 2]);
+    const tiles = buildLetterTiles('house', () => 0);
+    expect(applyHint('house', [], tiles)).toEqual(['h']);
+    expect(applyHint('house', ['h', 'o'], tiles)).toEqual(['h', 'o', 'u']);
   });
 
   test('сбрасывает неверный хвост и подставляет следующую букву', () => {
-    const letters = ['o', 'h', 'u', 's', 'e'];
-    expect(applyHint('house', [1, 2], letters)).toEqual([1, 0]);
+    const tiles = buildLetterTiles('house', () => 0);
+    expect(applyHint('house', ['h', 'u'], tiles)).toEqual(['h', 'o']);
   });
 
   test('не подставляет букву сверх длины слова', () => {
-    const letters = ['e', 's', 'u', 'o', 'h'];
-    expect(applyHint('house', [4, 3, 2, 1, 0], letters)).toEqual([4, 3, 2, 1, 0]);
+    const tiles = buildLetterTiles('house', () => 0);
+    expect(applyHint('house', ['h', 'o', 'u', 's', 'e'], tiles)).toEqual([
+      'h',
+      'o',
+      'u',
+      's',
+      'e',
+    ]);
+  });
+
+  test('учитывает оставшееся количество повторяющейся буквы', () => {
+    const tiles = buildLetterTiles('book', () => 0);
+    expect(applyHint('book', ['b', 'o'], tiles)).toEqual(['b', 'o', 'o']);
+    expect(applyHint('book', ['b', 'o', 'o'], tiles)).toEqual(['b', 'o', 'o', 'k']);
   });
 });

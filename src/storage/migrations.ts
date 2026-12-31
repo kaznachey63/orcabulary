@@ -83,8 +83,8 @@ export const migrations: Migration[] = [
     },
   },
   {
-    // Dev-режим: сброс прогресса перед проверкой правок UI «Собрать слово» (31.12.2026).
-    version: 5,
+    // Dev-режим: сброс прогресса перед проверкой счётчиков повторяющихся букв (31.12.2026).
+    version: 6,
     async up(db: SQLiteDatabase): Promise<void> {
       await db.execAsync(`
         DELETE FROM review_events;

@@ -18,6 +18,12 @@ export interface ComposeState {
   filled: number;
 }
 
+/** Кружок с буквой: одна буква и сколько раз она встречается в слове. */
+export interface LetterTile {
+  char: string;
+  count: number;
+}
+
 /** Стартовая очередь этапа «Собрать слово»: слова перемешаны, все засчитываются. */
 export function createComposeState(
   words: readonly WordRecord[],
@@ -70,48 +76,64 @@ export function completeComposeTask(
 }
 
 /**
- * Перемешивает буквы слова. Если возможно, результат отличается от исходного
- * порядка букв. Для слова из одинаковых букв порядок не изменить.
+ * Уникальные буквы слова в перемешанном порядке с количеством вхождений.
+ * Одна буква — один кружок; повторяющиеся буквы помечаются счётчиком.
  */
-export function shuffleLetters(
+export function buildLetterTiles(
   word: string,
   random: () => number = Math.random,
-): string[] {
-  const original = word.split('');
-  if (original.length < 2) return original;
+): LetterTile[] {
+  const counts = new Map<string, number>();
+  for (const char of word) {
+    counts.set(char, (counts.get(char) ?? 0) + 1);
+  }
+  const original = [...counts.keys()];
+  if (original.length < 2) {
+    return original.map((char) => ({ char, count: counts.get(char) ?? 1 }));
+  }
 
   const matchesOriginal = (candidate: readonly string[]): boolean =>
-    candidate.every((letter, index) => letter === original[index]);
+    candidate.every((char, index) => char === original[index]);
 
-  for (let attempt = 0; attempt < 20; attempt += 1) {
-    const candidate = shuffle(original, random);
-    if (!matchesOriginal(candidate)) return candidate;
+  let shuffled = shuffle(original, random);
+  for (let attempt = 0; attempt < 20 && matchesOriginal(shuffled); attempt += 1) {
+    shuffled = shuffle(original, random);
+  }
+  if (matchesOriginal(shuffled)) {
+    const swapIndex = original.findIndex((char) => char !== original[0]);
+    if (swapIndex > 0) {
+      shuffled = [...original];
+      shuffled[0] = shuffled[swapIndex] as string;
+      shuffled[swapIndex] = original[0] as string;
+    }
   }
 
-  const swapIndex = original.findIndex((letter) => letter !== original[0]);
-  if (swapIndex > 0) {
-    const candidate = [...original];
-    candidate[0] = candidate[swapIndex] as string;
-    candidate[swapIndex] = original[0] as string;
-    return candidate;
-  }
-  return original;
+  return shuffled.map((char) => ({ char, count: counts.get(char) ?? 1 }));
+}
+
+/** Сколько раз ещё можно нажать на букву (сколько вхождений не использовано). */
+export function letterRemaining(
+  tile: LetterTile,
+  selected: readonly string[],
+): number {
+  const used = selected.filter((char) => char === tile.char).length;
+  return Math.max(0, tile.count - used);
 }
 
 /**
  * Подсказка: оставляет совпавший с началом слова префикс и добавляет
- * следующую правильную букву. Возвращает новые индексы выбранных букв.
+ * следующую правильную букву.
  */
 export function applyHint(
   target: string,
-  selected: readonly number[],
-  letters: readonly string[],
-): number[] {
+  selected: readonly string[],
+  tiles: readonly LetterTile[],
+): string[] {
   let matched = 0;
   while (
     matched < selected.length &&
     matched < target.length &&
-    letters[selected[matched] as number] === target[matched]
+    selected[matched] === target[matched]
   ) {
     matched += 1;
   }
@@ -122,10 +144,8 @@ export function applyHint(
   const needed = target[result.length];
   if (needed === undefined) return result;
 
-  const used = new Set(result);
-  const found = letters.findIndex(
-    (letter, index) => !used.has(index) && letter === needed,
-  );
-  if (found >= 0) result.push(found);
+  const tile = tiles.find((item) => item.char === needed);
+  if (!tile) return result;
+  if (letterRemaining(tile, result) > 0) result.push(needed);
   return result;
 }
