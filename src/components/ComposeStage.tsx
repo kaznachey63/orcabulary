@@ -25,11 +25,11 @@ interface ComposeStageProps {
 type ComposeStatus = 'editing' | 'correct' | 'wrong';
 
 const SOLVED_DELAY_MS = 600;
-const LETTER_GAP = 8;
-/** Один размер кружка для всех букв и любых слов; длинные слова переносятся на строки. */
-const LETTER_SIZE = 72;
-const LETTER_FONT_SIZE = 32;
-const BADGE_SIZE = 24;
+const LETTER_GAP = 6;
+/** Один размер кружка для всех букв; в ряд помещается до 5, дальше перенос. */
+const LETTER_SIZE = 58;
+const LETTER_FONT_SIZE = 27;
+const BADGE_SIZE = 20;
 
 export function ComposeStage({ word, onSpeak, onSolved }: ComposeStageProps) {
   const { t } = useTranslation();
@@ -104,6 +104,13 @@ export function ComposeStage({ word, onSpeak, onSolved }: ComposeStageProps) {
   return (
     <View style={styles.body}>
       <View style={styles.top}>
+        <Text style={styles.russianWord} testID="card-russian">
+          {word.russian}
+        </Text>
+        <Text style={styles.partOfSpeech}>
+          {t(`partOfSpeech.${word.partOfSpeech}`)}
+        </Text>
+
         <Pressable
           testID="audio-button"
           accessibilityRole="button"
@@ -243,6 +250,20 @@ const styles = StyleSheet.create({
     width: '100%',
     alignItems: 'center',
     justifyContent: 'flex-end',
+  },
+  russianWord: {
+    fontSize: 42,
+    fontWeight: '400',
+    color: colors.text,
+    textAlign: 'center',
+  },
+  partOfSpeech: {
+    marginTop: spacing.xs,
+    marginBottom: spacing.md,
+    fontSize: 20,
+    fontWeight: '400',
+    color: colors.textMuted,
+    textAlign: 'center',
   },
   audioButton: {
     width: 92,
