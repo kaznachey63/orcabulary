@@ -223,6 +223,17 @@ export const migrations: Migration[] = [
       `);
     },
   },
+  {
+    // Dev-режим: сброс прогресса перед проверкой заголовка «Просмотр карточки» (31.12.2026).
+    version: 19,
+    async up(db: SQLiteDatabase): Promise<void> {
+      await db.execAsync(`
+        DELETE FROM review_events;
+        DELETE FROM word_progress;
+        DELETE FROM repetition_session;
+      `);
+    },
+  },
 ];
 
 export function getSchemaVersion(): number {

@@ -421,7 +421,7 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
             >
               <BackIcon size={26} color={colors.pink} />
             </Pressable>
-            <Text style={styles.headerTitle}>{t('study.greatJob')}</Text>
+            <Text style={styles.headerTitle}>{t('study.cardView')}</Text>
           </View>
 
           <View style={styles.card}>
