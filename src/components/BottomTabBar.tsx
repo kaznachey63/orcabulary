@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GearIcon, LearnIcon, ProfileIcon } from './TabIcons';
 import { spacing } from '../theme';
@@ -19,6 +20,7 @@ export function BottomTabBar({ active, onChange }: BottomTabBarProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
+  const insets = useSafeAreaInsets();
 
   const tabs: { key: MainTab; label: string; icon: (color: string) => ReactElement }[] = [
     {
@@ -39,7 +41,7 @@ export function BottomTabBar({ active, onChange }: BottomTabBarProps) {
   ];
 
   return (
-    <View style={styles.bar}>
+    <View style={[styles.bar, { paddingBottom: spacing.sm + insets.bottom }]}>
       {tabs.map((tab) => {
         const isActive = tab.key === active;
         const color = isActive ? colors.pink : colors.textMuted;
@@ -69,7 +71,6 @@ function makeStyles(colors: Palette) {
       borderTopColor: colors.segment,
       backgroundColor: colors.card,
       paddingTop: spacing.sm,
-      paddingBottom: spacing.sm,
     },
     tab: {
       flex: 1,

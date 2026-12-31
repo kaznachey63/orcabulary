@@ -1,19 +1,15 @@
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Animated,
-  AppState,
-  Easing,
-  PanResponder,
-  SafeAreaView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
-import type { ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, AppState, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import {
+  DarkTheme,
+  DefaultTheme,
+  NavigationContainer,
+} from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import './src/i18n';
 import i18n from './src/i18n';
@@ -22,6 +18,7 @@ import type { MainTab } from './src/components/BottomTabBar';
 import { localDateKey } from './src/domain/stats';
 import { DEFAULT_SETTINGS } from './src/domain/types';
 import type { AppSettings } from './src/domain/types';
+import { AboutScreen } from './src/screens/AboutScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
@@ -30,105 +27,61 @@ import { createSqliteRepository } from './src/storage/sqliteRepository';
 import type { LearningRepository } from './src/storage/types';
 import { ThemeProvider, useTheme } from './src/themeContext';
 
-const EDGE_SWIPE_WIDTH = 24;
-const EDGE_SWIPE_DISTANCE = 60;
 const TIME_FLUSH_INTERVAL_MS = 5000;
 
-/** Свайп от левого края экрана вправо — плавный «назад», как в iOS. */
-function EdgeSwipeBack({
-  onBack,
-  children,
-}: {
-  onBack: () => void;
-  children: ReactNode;
-}) {
-  const { width: screenWidth } = useWindowDimensions();
-  const widthRef = useRef(screenWidth);
-  widthRef.current = screenWidth;
-  const onBackRef = useRef(onBack);
-  onBackRef.current = onBack;
-  const translateX = useRef(new Animated.Value(0)).current;
+type RootStackParamList = {
+  Main: undefined;
+  Study: undefined;
+  About: undefined;
+};
 
-  const panResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: (event) =>
-        event.nativeEvent.pageX <= EDGE_SWIPE_WIDTH,
-      onMoveShouldSetPanResponder: (_event, gesture) =>
-        gesture.x0 <= EDGE_SWIPE_WIDTH &&
-        gesture.dx > 8 &&
-        Math.abs(gesture.dx) > Math.abs(gesture.dy),
-      onPanResponderMove: (_event, gesture) => {
-        translateX.setValue(
-          Math.max(0, Math.min(widthRef.current, gesture.dx)),
-        );
-      },
-      onPanResponderRelease: (_event, gesture) => {
-        const shouldClose =
-          gesture.dx >= Math.min(EDGE_SWIPE_DISTANCE, widthRef.current * 0.25) ||
-          gesture.vx > 0.4;
-        if (shouldClose) {
-          Animated.timing(translateX, {
-            toValue: widthRef.current,
-            duration: 220,
-            easing: Easing.out(Easing.cubic),
-            useNativeDriver: true,
-          }).start(() => {
-            translateX.setValue(0);
-            onBackRef.current();
-          });
-        } else {
-          Animated.spring(translateX, {
-            toValue: 0,
-            speed: 16,
-            bounciness: 0,
-            useNativeDriver: true,
-          }).start();
-        }
-      },
-      onPanResponderTerminate: () => {
-        Animated.spring(translateX, {
-          toValue: 0,
-          speed: 16,
-          bounciness: 0,
-          useNativeDriver: true,
-        }).start();
-      },
-    }),
-  ).current;
+const Stack = createNativeStackNavigator<RootStackParamList>();
 
-  return (
-    <Animated.View
-      style={[styles.flex, { transform: [{ translateX }] }]}
-      {...panResponder.panHandlers}
-    >
-      {children}
-    </Animated.View>
-  );
-}
-
-interface AppContentProps {
+interface MainScreenProps
+  extends NativeStackScreenProps<RootStackParamList, 'Main'> {
   repository: LearningRepository;
   settings: AppSettings;
-  ready: boolean;
-  failed: boolean;
   onChangeSettings: (next: AppSettings) => void;
 }
 
-function AppContent({
-  repository,
-  settings,
-  ready,
-  failed,
-  onChangeSettings,
-}: AppContentProps) {
-  const { t } = useTranslation();
-  const { colors, isDark } = useTheme();
+function MainScreen({ navigation, repository, settings, onChangeSettings }: MainScreenProps) {
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<MainTab>('learn');
-  const [studying, setStudying] = useState(false);
+
+  return (
+    <View style={[styles.flex, { backgroundColor: colors.background, paddingTop: insets.top }]}>
+      <View style={styles.flex}>
+        {tab === 'learn' ? (
+          <HomeScreen onStart={() => navigation.navigate('Study')} />
+        ) : tab === 'settings' ? (
+          <SettingsScreen
+            repository={repository}
+            settings={settings}
+            onChangeSettings={onChangeSettings}
+            onOpenAbout={() => navigation.navigate('About')}
+          />
+        ) : (
+          <ProfileScreen repository={repository} settings={settings} />
+        )}
+      </View>
+      <BottomTabBar active={tab} onChange={setTab} />
+    </View>
+  );
+}
+
+interface StudyScreenWrapperProps
+  extends NativeStackScreenProps<RootStackParamList, 'Study'> {
+  repository: LearningRepository;
+  settings: AppSettings;
+}
+
+function StudyScreenWrapper({ navigation, repository, settings }: StudyScreenWrapperProps) {
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
 
   // Учёт времени обучения: пока открыт учебный экран и приложение активно.
   useEffect(() => {
-    if (!studying) return;
     let last = Date.now();
     let active = AppState.currentState === 'active';
 
@@ -163,60 +116,108 @@ function AppContent({
       clearInterval(interval);
       subscription.remove();
     };
-  }, [repository, studying]);
+  }, [repository]);
 
-  let content: ReactNode;
+  return (
+    <View style={[styles.flex, { backgroundColor: colors.background, paddingTop: insets.top }]}>
+      <StudyScreen
+        repository={repository}
+        repetitionSize={settings.repetitionSize}
+        dailyGoal={settings.dailyGoal}
+        onExit={() => navigation.goBack()}
+      />
+    </View>
+  );
+}
+
+interface AboutScreenWrapperProps
+  extends NativeStackScreenProps<RootStackParamList, 'About'> {}
+
+function AboutScreenWrapper({ navigation }: AboutScreenWrapperProps) {
+  return <AboutScreen onBack={() => navigation.goBack()} />;
+}
+
+interface AppContentProps {
+  repository: LearningRepository;
+  settings: AppSettings;
+  ready: boolean;
+  failed: boolean;
+  onChangeSettings: (next: AppSettings) => void;
+}
+
+function AppContent({
+  repository,
+  settings,
+  ready,
+  failed,
+  onChangeSettings,
+}: AppContentProps) {
+  const { t } = useTranslation();
+  const { colors, isDark } = useTheme();
+
   if (failed) {
-    content = (
+    return (
       <View style={[styles.centered, { backgroundColor: colors.background }]}>
         <Text style={[styles.errorText, { color: colors.danger }]}>
           {t('error.load')}
         </Text>
       </View>
     );
-  } else if (!ready) {
-    content = (
+  }
+
+  if (!ready) {
+    return (
       <View style={[styles.centered, { backgroundColor: colors.background }]}>
         <ActivityIndicator color={colors.pink} />
       </View>
     );
-  } else if (studying) {
-    content = (
-      <EdgeSwipeBack onBack={() => setStudying(false)}>
-        <StudyScreen
-          repository={repository}
-          repetitionSize={settings.repetitionSize}
-          dailyGoal={settings.dailyGoal}
-          onExit={() => setStudying(false)}
-        />
-      </EdgeSwipeBack>
-    );
-  } else {
-    content = (
-      <View style={[styles.flex, { backgroundColor: colors.background }]}>
-        <View style={styles.flex}>
-          {tab === 'learn' ? (
-            <HomeScreen onStart={() => setStudying(true)} />
-          ) : tab === 'settings' ? (
-            <SettingsScreen
+  }
+
+  const base = isDark ? DarkTheme : DefaultTheme;
+  const navigationTheme = {
+    ...base,
+    colors: {
+      ...base.colors,
+      background: colors.background,
+      card: colors.card,
+      text: colors.text,
+      border: colors.segment,
+      primary: colors.pink,
+    },
+  };
+
+  return (
+    <NavigationContainer theme={navigationTheme}>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <Stack.Navigator
+        screenOptions={{
+          headerShown: false,
+          gestureEnabled: true,
+          contentStyle: { backgroundColor: colors.background },
+        }}
+      >
+        <Stack.Screen name="Main">
+          {(props) => (
+            <MainScreen
+              {...props}
               repository={repository}
               settings={settings}
               onChangeSettings={onChangeSettings}
             />
-          ) : (
-            <ProfileScreen repository={repository} settings={settings} />
           )}
-        </View>
-        <BottomTabBar active={tab} onChange={setTab} />
-      </View>
-    );
-  }
-
-  return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
-      <StatusBar style={isDark ? 'light' : 'dark'} />
-      {content}
-    </SafeAreaView>
+        </Stack.Screen>
+        <Stack.Screen name="Study">
+          {(props) => (
+            <StudyScreenWrapper
+              {...props}
+              repository={repository}
+              settings={settings}
+            />
+          )}
+        </Stack.Screen>
+        <Stack.Screen name="About" component={AboutScreenWrapper} />
+      </Stack.Navigator>
+    </NavigationContainer>
   );
 }
 
@@ -265,23 +266,22 @@ export default function App() {
   );
 
   return (
-    <ThemeProvider preference={settings.theme}>
-      <AppContent
-        repository={repository}
-        settings={settings}
-        ready={ready}
-        failed={failed}
-        onChangeSettings={handleChangeSettings}
-      />
-    </ThemeProvider>
+    <SafeAreaProvider>
+      <ThemeProvider preference={settings.theme}>
+        <AppContent
+          repository={repository}
+          settings={settings}
+          ready={ready}
+          failed={failed}
+          onChangeSettings={handleChangeSettings}
+        />
+      </ThemeProvider>
+    </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
   flex: {
-    flex: 1,
-  },
-  safe: {
     flex: 1,
   },
   centered: {

@@ -5,7 +5,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { BackIcon } from '../components/BackIcon';
 import { localDateKey, splitDuration } from '../domain/stats';
 import {
   DAILY_GOAL_OPTIONS,
@@ -22,6 +21,7 @@ interface SettingsScreenProps {
   repository: LearningRepository;
   settings: AppSettings;
   onChangeSettings: (next: AppSettings) => void;
+  onOpenAbout: () => void;
 }
 
 const LANGUAGES: { code: AppLanguage; label: string }[] = [
@@ -62,13 +62,13 @@ export function SettingsScreen({
   repository,
   settings,
   onChangeSettings,
+  onOpenAbout,
 }: SettingsScreenProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const [totalSeconds, setTotalSeconds] = useState<number | null>(null);
   const [todaySeconds, setTodaySeconds] = useState<number | null>(null);
-  const [showAbout, setShowAbout] = useState(false);
 
   const loadStats = useCallback(async (): Promise<void> => {
     try {
@@ -179,52 +179,6 @@ export function SettingsScreen({
         },
       },
     ]);
-  }
-
-  if (showAbout) {
-    return (
-      <View style={styles.flex}>
-        <View style={styles.aboutHeader}>
-          <Pressable
-            testID="about-back-button"
-            accessibilityRole="button"
-            accessibilityLabel={t('study.back')}
-            hitSlop={12}
-            onPress={() => setShowAbout(false)}
-            style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
-          >
-            <BackIcon size={26} color={colors.pink} />
-          </Pressable>
-          <Text style={styles.headerTitle}>{t('settings.about')}</Text>
-        </View>
-
-        <View style={styles.aboutCard}>
-          <View style={styles.logoCircle}>
-            <Text style={styles.logoText}>orc</Text>
-          </View>
-          <View style={styles.aboutInfo}>
-            <Text style={styles.appName}>{t('app.name')}</Text>
-            <Text style={styles.appVersion}>{t('settings.aboutVersion', { year: 2026, version: '1.0.0' })}</Text>
-          </View>
-        </View>
-
-        <View style={styles.group}>
-          <Row
-            label={t('settings.privacyPolicy')}
-            onPress={() => Alert.alert(t('settings.privacyPolicy'), t('settings.stub'))}
-            testID="privacy-policy-button"
-            styles={styles}
-          />
-          <Row
-            label={t('settings.termsOfUse')}
-            onPress={() => Alert.alert(t('settings.termsOfUse'), t('settings.stub'))}
-            testID="terms-button"
-            divider={false}
-            styles={styles}
-          />
-        </View>
-      </View>
-    );
   }
 
   return (
@@ -342,7 +296,7 @@ export function SettingsScreen({
       <View style={styles.singleGroup}>
         <Row
           label={t('settings.about')}
-          onPress={() => setShowAbout(true)}
+          onPress={onOpenAbout}
           testID="about-button"
           chevron
           divider={false}
@@ -396,11 +350,7 @@ function Row({
       <Text style={[styles.rowLabel, destructive && { color: colors.danger }]}>
         {label}
       </Text>
-      {chevron && (
-        <View style={styles.chevron}>
-          <BackIcon size={20} color={colors.textMuted} />
-        </View>
-      )}
+      {chevron && <Text style={styles.chevronText}>›</Text>}
     </Pressable>
   );
 }
@@ -518,9 +468,10 @@ function makeStyles(colors: Palette) {
       fontSize: 17,
       color: colors.text,
     },
-    chevron: {
-      transform: [{ rotate: '180deg' }],
+    chevronText: {
       marginLeft: spacing.sm,
+      fontSize: 24,
+      color: colors.textMuted,
     },
     hint: {
       marginTop: spacing.xs,
