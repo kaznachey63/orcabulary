@@ -72,6 +72,16 @@ export const migrations: Migration[] = [
       `);
     },
   },
+  {
+    // Dev-режим: сбрасываем достижения перед ручной проверкой этапа «Собрать слово».
+    version: 4,
+    async up(db: SQLiteDatabase): Promise<void> {
+      await db.execAsync(`
+        DELETE FROM review_events;
+        DELETE FROM word_progress;
+      `);
+    },
+  },
 ];
 
 export function getSchemaVersion(): number {
