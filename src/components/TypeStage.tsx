@@ -1,8 +1,7 @@
-import * as Haptics from 'expo-haptics';
 import * as Speech from 'expo-speech';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { LightbulbIcon } from './LightbulbIcon';
 import { applyHint, buildLetterTiles } from '../domain/compose';
@@ -14,8 +13,6 @@ interface TypeStageProps {
   onSolved: (usedHint: boolean) => void;
 }
 
-type TypeStatus = 'editing' | 'correct' | 'wrong';
-
 const SOLVED_DELAY_MS = 600;
 
 export function TypeStage({ word, onSolved }: TypeStageProps) {
@@ -25,7 +22,7 @@ export function TypeStage({ word, onSolved }: TypeStageProps) {
   const [tiles] = useState(() => buildLetterTiles(target));
   const [value, setValue] = useState('');
   const [hintUsed, setHintUsed] = useState(false);
-  const [status, setStatus] = useState<TypeStatus>('editing');
+  const [solved, setSolved] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const solvedRef = useRef(false);
 
@@ -35,42 +32,33 @@ export function TypeStage({ word, onSolved }: TypeStageProps) {
     };
   }, []);
 
+  /**
+   * Кнопки «Проверить» нет, поэтому неверного ответа не бывает:
+   * слово засчитывается только когда введено целиком и совпало с правильным.
+   */
   function applyValue(nextValue: string, usedHint: boolean): void {
     if (solvedRef.current) return;
     setValue(nextValue);
     setHintUsed(usedHint);
 
-    if (nextValue.length < target.length) {
-      setStatus('editing');
-      return;
-    }
+    if (nextValue.toLowerCase() !== target) return;
 
-    if (nextValue.toLowerCase() === target) {
-      solvedRef.current = true;
-      setStatus('correct');
-      void Speech.stop();
-      timerRef.current = setTimeout(() => {
-        timerRef.current = null;
-        onSolved(usedHint);
-      }, SOLVED_DELAY_MS);
-      return;
-    }
-
-    setStatus('wrong');
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(
-      (error) => {
-        console.error('[TypeStage] haptics failed', error);
-      },
-    );
+    solvedRef.current = true;
+    setSolved(true);
+    void Speech.stop();
+    timerRef.current = setTimeout(() => {
+      timerRef.current = null;
+      onSolved(usedHint);
+    }, SOLVED_DELAY_MS);
   }
 
   function handleChange(next: string): void {
-    if (status === 'correct' || solvedRef.current) return;
+    if (solvedRef.current) return;
     applyValue(next, hintUsed);
   }
 
   function handleHint(): void {
-    if (status === 'correct' || solvedRef.current) return;
+    if (solvedRef.current) return;
     const selected = value.split('');
     const next = applyHint(target, selected, tiles);
     applyValue(next.join(''), true);
@@ -112,15 +100,9 @@ export function TypeStage({ word, onSolved }: TypeStageProps) {
             spellCheck={false}
             autoComplete="off"
             textContentType="none"
-            keyboardType="default"
-            maxLength={target.length}
-            editable={status !== 'correct'}
-            onSubmitEditing={Keyboard.dismiss}
-            style={[
-              styles.input,
-              status === 'correct' && styles.inputCorrect,
-              status === 'wrong' && styles.inputWrong,
-            ]}
+            keyboardType="ascii-capable"
+            editable={!solved}
+            style={[styles.input, solved && styles.inputCorrect]}
           />
         </View>
       </View>
@@ -178,7 +160,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.pink,
     fontSize: 30,
-    fontWeight: '500',
+    fontWeight: '400',
     color: colors.buttonText,
     textAlign: 'center',
     paddingVertical: 0,
@@ -186,9 +168,5 @@ const styles = StyleSheet.create({
   inputCorrect: {
     color: colors.success,
     borderBottomColor: colors.success,
-  },
-  inputWrong: {
-    color: colors.danger,
-    borderBottomColor: colors.danger,
   },
 });

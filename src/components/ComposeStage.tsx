@@ -2,13 +2,7 @@ import * as Haptics from 'expo-haptics';
 import * as Speech from 'expo-speech';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BackspaceIcon } from './BackspaceIcon';
 import { LightbulbIcon } from './LightbulbIcon';
@@ -31,29 +25,17 @@ interface ComposeStageProps {
 type ComposeStatus = 'editing' | 'correct' | 'wrong';
 
 const SOLVED_DELAY_MS = 600;
-const LETTER_GAP = 6;
-const MAX_LETTER_SIZE = 76;
-
-/** Размер кружка буквы: крупно, но влезает в ширину карточки (до 5 в ряд). */
-function letterCircleSize(count: number, screenWidth: number): number {
-  const available = screenWidth - spacing.sm * 2 - spacing.lg * 2;
-  const rows = count > 5 ? Math.ceil(count / 5) : 1;
-  const columns = Math.ceil(count / rows);
-  const fit = Math.floor(
-    (available - LETTER_GAP * (columns - 1)) / Math.max(1, columns),
-  );
-  return Math.max(32, Math.min(MAX_LETTER_SIZE, fit));
-}
+const LETTER_GAP = 5;
+/** Один размер кружка для всех букв и любых слов; длинные слова переносятся на строки. */
+const LETTER_SIZE = 36;
+const LETTER_FONT_SIZE = 17;
+const BADGE_SIZE = 16;
 
 export function ComposeStage({ word, onSpeak, onSolved }: ComposeStageProps) {
   const { t } = useTranslation();
-  const { width: screenWidth } = useWindowDimensions();
   const target = word.english;
-  const circleSize = letterCircleSize(
-    new Set(target.split('')).size,
-    screenWidth,
-  );
-  const letterFontSize = Math.round(circleSize * 0.45);
+  const circleSize = LETTER_SIZE;
+  const letterFontSize = LETTER_FONT_SIZE;
 
   const [tiles] = useState(() => buildLetterTiles(target));
   const [selected, setSelected] = useState<string[]>([]);
@@ -182,7 +164,7 @@ export function ComposeStage({ word, onSpeak, onSolved }: ComposeStageProps) {
           {tiles.map((tile) => {
             const remaining = letterRemaining(tile, selected);
             const exhausted = remaining <= 0;
-            const badgeSize = Math.max(16, Math.round(circleSize * 0.34));
+            const badgeSize = BADGE_SIZE;
             return (
               <Pressable
                 key={tile.char}
@@ -301,8 +283,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
   },
   fieldText: {
-    fontSize: 28,
-    fontWeight: '500',
+    fontSize: 22,
+    fontWeight: '400',
     color: colors.buttonText,
     letterSpacing: 1,
     textAlign: 'center',
