@@ -1,5 +1,5 @@
 import * as Speech from 'expo-speech';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -9,22 +9,36 @@ import type { WordRecord } from '../domain/types';
 import { colors, radius, spacing } from '../theme';
 
 interface TypeStageProps {
+  taskId: number;
   word: WordRecord;
   onSolved: (usedHint: boolean) => void;
 }
 
 const SOLVED_DELAY_MS = 600;
 
-export function TypeStage({ word, onSolved }: TypeStageProps) {
+export function TypeStage({ taskId, word, onSolved }: TypeStageProps) {
   const { t } = useTranslation();
   const target = word.english;
+  const tiles = useMemo(() => buildLetterTiles(target), [target]);
 
-  const [tiles] = useState(() => buildLetterTiles(target));
   const [value, setValue] = useState('');
   const [hintUsed, setHintUsed] = useState(false);
   const [solved, setSolved] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const solvedRef = useRef(false);
+
+  // Компонент и TextInput не размонтируются при смене слова, чтобы клавиатура
+  // не слетала: состояние сбрасываем вручную при новом задании.
+  useEffect(() => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    solvedRef.current = false;
+    setValue('');
+    setHintUsed(false);
+    setSolved(false);
+  }, [taskId]);
 
   useEffect(() => {
     return () => {
@@ -101,7 +115,6 @@ export function TypeStage({ word, onSolved }: TypeStageProps) {
             autoComplete="off"
             textContentType="none"
             keyboardType="ascii-capable"
-            editable={!solved}
             style={[styles.input, solved && styles.inputCorrect]}
           />
         </View>
@@ -167,6 +180,5 @@ const styles = StyleSheet.create({
   },
   inputCorrect: {
     color: colors.success,
-    borderBottomColor: colors.success,
   },
 });

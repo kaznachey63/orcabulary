@@ -414,7 +414,7 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
       <View style={styles.card}>
         {isType && typeTask ? (
           <TypeStage
-            key={typeTask.id}
+            taskId={typeTask.id}
             word={typeTask.word}
             onSolved={handleTypeSolved}
           />
