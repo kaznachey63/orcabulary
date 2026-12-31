@@ -28,7 +28,7 @@ const SOLVED_DELAY_MS = 600;
 const LETTER_GAP = 8;
 /** Один размер кружка для всех букв и любых слов; длинные слова переносятся на строки. */
 const LETTER_SIZE = 72;
-const LETTER_FONT_SIZE = 34;
+const LETTER_FONT_SIZE = 32;
 const BADGE_SIZE = 24;
 
 export function ComposeStage({ word, onSpeak, onSolved }: ComposeStageProps) {

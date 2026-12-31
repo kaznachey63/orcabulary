@@ -453,7 +453,7 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
               <SpeakerIcon size={60} color={colors.white} />
             </Pressable>
 
-            <View style={styles.spacerSmall} />
+            <View style={styles.spacerLarge} />
 
             <View style={styles.optionsGrid}>
               {repetition.options.map((option) => {
@@ -486,8 +486,6 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
                 );
               })}
             </View>
-
-            <View style={styles.spacerSmall} />
           </View>
         ) : !cardRevealed ? (
           <View style={styles.faceCenter}>
@@ -732,7 +730,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.success,
   },
   optionText: {
-    fontSize: 17,
+    fontSize: 19,
     fontWeight: '500',
     color: colors.buttonText,
     textAlign: 'center',

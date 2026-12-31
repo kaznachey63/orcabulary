@@ -152,6 +152,16 @@ export const migrations: Migration[] = [
       `);
     },
   },
+  {
+    // Dev-режим: сброс прогресса перед проверкой плитки ответов и шрифтов (31.12.2026).
+    version: 13,
+    async up(db: SQLiteDatabase): Promise<void> {
+      await db.execAsync(`
+        DELETE FROM review_events;
+        DELETE FROM word_progress;
+      `);
+    },
+  },
 ];
 
 export function getSchemaVersion(): number {
