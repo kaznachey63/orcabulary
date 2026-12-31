@@ -61,6 +61,17 @@ export const migrations: Migration[] = [
       );
     },
   },
+  {
+    // Сброс прогресса для ручного тестирования (31.12.2026):
+    // очищаем статусы и журнал, словарь остаётся.
+    version: 3,
+    async up(db: SQLiteDatabase): Promise<void> {
+      await db.execAsync(`
+        DELETE FROM review_events;
+        DELETE FROM word_progress;
+      `);
+    },
+  },
 ];
 
 export function getSchemaVersion(): number {
