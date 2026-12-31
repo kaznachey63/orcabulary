@@ -113,7 +113,8 @@ export function TypeStage({ taskId, word, onSolved }: TypeStageProps) {
             autoCorrect={false}
             spellCheck={false}
             smartInsertDelete={false}
-            textContentType="oneTimeCode"
+            autoComplete="off"
+            textContentType="none"
             keyboardType="ascii-capable"
             style={[styles.input, solved && styles.inputCorrect]}
           />
