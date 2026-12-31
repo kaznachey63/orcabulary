@@ -31,8 +31,8 @@ export const lightColors: Palette = {
   white: '#FFFFFF',
   danger: '#D93025',
   success: '#2E9B5F',
-  glass: 'rgba(255, 255, 255, 0.78)',
-  glassBorder: 'rgba(255, 255, 255, 0.95)',
+  glass: '#FFFFFF',
+  glassBorder: 'rgba(0, 0, 0, 0.04)',
 };
 
 export const darkColors: Palette = {
@@ -49,8 +49,8 @@ export const darkColors: Palette = {
   white: '#FFFFFF',
   danger: '#FF453A',
   success: '#30D158',
-  glass: 'rgba(255, 255, 255, 0.14)',
-  glassBorder: 'rgba(255, 255, 255, 0.22)',
+  glass: '#636366',
+  glassBorder: 'rgba(255, 255, 255, 0.08)',
 };
 
 /** Светлая палитра по умолчанию (для совместимости). */

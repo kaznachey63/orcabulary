@@ -79,9 +79,9 @@ export function BottomTabBar({ active, onChange }: BottomTabBarProps) {
 
   const panResponder = useRef(
     PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: (_event, gesture) =>
-        Math.abs(gesture.dx) > Math.abs(gesture.dy),
+      onStartShouldSetPanResponder: () => false,
+      onMoveShouldSetPanResponderCapture: (_event, gesture) =>
+        Math.abs(gesture.dx) > 8 && Math.abs(gesture.dx) > Math.abs(gesture.dy),
       onPanResponderGrant: () => {
         Animated.spring(scale, {
           toValue: 1.05,
@@ -141,10 +141,9 @@ export function BottomTabBar({ active, onChange }: BottomTabBarProps) {
 
   return (
     <View style={[styles.wrapper, { paddingBottom: spacing.xs + insets.bottom }]}>
-      <View style={styles.bar} onLayout={handleLayout}>
+      <View style={styles.bar} onLayout={handleLayout} {...panResponder.panHandlers}>
         {tabWidth > 0 && (
           <Animated.View
-            {...panResponder.panHandlers}
             style={[
               styles.thumb,
               { width: tabWidth, transform: [{ translateX }, { scale }] },

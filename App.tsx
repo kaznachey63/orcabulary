@@ -26,6 +26,7 @@ import { StudyScreen } from './src/screens/StudyScreen';
 import { createSqliteRepository } from './src/storage/sqliteRepository';
 import type { LearningRepository } from './src/storage/types';
 import { ThemeProvider, useTheme } from './src/themeContext';
+import { spacing } from './src/theme';
 
 const TIME_FLUSH_INTERVAL_MS = 5000;
 
@@ -125,7 +126,7 @@ function StudyScreenWrapper({ navigation, repository, settings }: StudyScreenWra
         {
           backgroundColor: colors.background,
           paddingTop: insets.top,
-          paddingBottom: insets.bottom,
+          paddingBottom: Math.max(insets.bottom - spacing.lg, spacing.xs),
         },
       ]}
     >

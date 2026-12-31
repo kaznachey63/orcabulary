@@ -88,9 +88,9 @@ export function SegmentedControl<T extends string | number>({
 
   const panResponder = useRef(
     PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: (_event, gesture) =>
-        Math.abs(gesture.dx) > Math.abs(gesture.dy),
+      onStartShouldSetPanResponder: () => false,
+      onMoveShouldSetPanResponderCapture: (_event, gesture) =>
+        Math.abs(gesture.dx) > 8 && Math.abs(gesture.dx) > Math.abs(gesture.dy),
       onPanResponderGrant: () => {
         Animated.spring(scale, {
           toValue: 1.06,
@@ -132,10 +132,9 @@ export function SegmentedControl<T extends string | number>({
   ).current;
 
   return (
-    <View style={styles.track} onLayout={handleLayout}>
+    <View style={styles.track} onLayout={handleLayout} {...panResponder.panHandlers}>
       {segmentWidth > 0 && (
         <Animated.View
-          {...panResponder.panHandlers}
           style={[
             styles.thumb,
             {
@@ -203,7 +202,7 @@ function makeStyles(colors: Palette) {
       textAlign: 'center',
     },
     labelActive: {
-      color: colors.pink,
+      color: colors.text,
       fontWeight: '600',
     },
   });
