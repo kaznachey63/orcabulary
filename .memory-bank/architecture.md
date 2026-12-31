@@ -69,3 +69,5 @@
 - UI — по скриншотам Angry Words Pro (детали в `ROADMAP.md`): русское слово + часть речи до «Показать», английское слово + транскрипция + аудио-кнопка после.
 - Тесты — `bun test`; типы — `tsc --noEmit` (в WSL работает, `types: ["bun"]` в tsconfig).
 - Основной стек iOS-сборки: Expo; `npx expo export --platform ios` проходит.
+
+- Этап «Собрать слово» (`src/domain/compose.ts`, `src/components/ComposeStage.tsx`, иконки `LightbulbIcon`/`BackspaceIcon`): очередь `ComposeState` (`createComposeState`, `currentComposeTask`, `completeComposeTask`), перемешивание букв `shuffleLetters`, подсказка `applyHint`. Подсказка возвращает слово через `HINT_GAP = 2` карточки без заполнения сегмента; повторы не засчитываются в индикаторы. Индикаторы репетиции 15 = 5×3.

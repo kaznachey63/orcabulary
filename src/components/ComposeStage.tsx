@@ -1,0 +1,277 @@
+import * as Haptics from 'expo-haptics';
+import * as Speech from 'expo-speech';
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { BackspaceIcon } from './BackspaceIcon';
+import { LightbulbIcon } from './LightbulbIcon';
+import { SpeakerIcon } from './SpeakerIcon';
+import { applyHint, shuffleLetters } from '../domain/compose';
+import type { WordRecord } from '../domain/types';
+import { colors, radius, spacing } from '../theme';
+
+interface ComposeStageProps {
+  word: WordRecord;
+  onSpeak: () => void;
+  onSolved: (usedHint: boolean) => void;
+}
+
+type ComposeStatus = 'editing' | 'correct' | 'wrong';
+
+const SOLVED_DELAY_MS = 600;
+
+export function ComposeStage({ word, onSpeak, onSolved }: ComposeStageProps) {
+  const { t } = useTranslation();
+  const target = word.english;
+
+  const [letters] = useState<string[]>(() => shuffleLetters(target));
+  const [selected, setSelected] = useState<number[]>([]);
+  const [hintUsed, setHintUsed] = useState(false);
+  const [status, setStatus] = useState<ComposeStatus>('editing');
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const solvedRef = useRef(false);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const input = selected.map((index) => letters[index] ?? '').join('');
+
+  function commit(nextSelected: number[], usedHint: boolean): void {
+    setSelected(nextSelected);
+    const nextInput = nextSelected
+      .map((index) => letters[index] ?? '')
+      .join('');
+
+    if (nextInput.length < target.length) {
+      setStatus('editing');
+      return;
+    }
+
+    if (nextInput === target) {
+      if (solvedRef.current) return;
+      solvedRef.current = true;
+      setStatus('correct');
+      void Speech.stop();
+      timerRef.current = setTimeout(() => {
+        timerRef.current = null;
+        onSolved(usedHint);
+      }, SOLVED_DELAY_MS);
+      return;
+    }
+
+    setStatus('wrong');
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(
+      (error) => {
+        console.error('[ComposeStage] haptics failed', error);
+      },
+    );
+  }
+
+  function handleLetter(index: number): void {
+    if (status === 'correct' || solvedRef.current) return;
+    if (selected.includes(index)) return;
+    commit([...selected, index], hintUsed);
+  }
+
+  function handleBackspace(): void {
+    if (status === 'correct' || solvedRef.current) return;
+    if (selected.length === 0) return;
+    setSelected((previous) => previous.slice(0, -1));
+    setStatus('editing');
+  }
+
+  function handleHint(): void {
+    if (status === 'correct' || solvedRef.current) return;
+    const next = applyHint(target, selected, letters);
+    setHintUsed(true);
+    commit(next, true);
+  }
+
+  return (
+    <View style={styles.body}>
+      <View style={styles.top}>
+        <Pressable
+          testID="audio-button"
+          accessibilityRole="button"
+          accessibilityLabel={t('study.audio')}
+          onPress={onSpeak}
+          style={({ pressed }) => [
+            styles.audioButton,
+            pressed && styles.audioButtonPressed,
+          ]}
+        >
+          <SpeakerIcon size={60} color={colors.white} />
+        </Pressable>
+      </View>
+
+      <View style={styles.bottom}>
+        <View style={styles.inputRow}>
+          <Pressable
+            testID="hint-button"
+            accessibilityRole="button"
+            accessibilityLabel={t('study.hint')}
+            onPress={handleHint}
+            style={({ pressed }) => [
+              styles.iconButton,
+              pressed && styles.grayButtonPressed,
+            ]}
+          >
+            <LightbulbIcon size={28} color={colors.text} />
+          </Pressable>
+
+          <View style={styles.field}>
+            <Text
+              testID="compose-input"
+              style={[
+                styles.fieldText,
+                status === 'correct' && styles.fieldTextCorrect,
+                status === 'wrong' && styles.fieldTextWrong,
+              ]}
+            >
+              {input}
+            </Text>
+          </View>
+
+          <Pressable
+            testID="backspace-button"
+            accessibilityRole="button"
+            accessibilityLabel={t('study.erase')}
+            onPress={handleBackspace}
+            style={({ pressed }) => [
+              styles.iconButton,
+              pressed && styles.grayButtonPressed,
+            ]}
+          >
+            <BackspaceIcon size={28} color={colors.text} />
+          </Pressable>
+        </View>
+
+        <View style={styles.lettersRow}>
+          {letters.map((letter, index) => {
+            const used = selected.includes(index);
+            return (
+              <Pressable
+                key={index}
+                testID={`letter-${index}`}
+                accessibilityRole="button"
+                accessibilityLabel={letter}
+                disabled={used || status === 'correct'}
+                onPress={() => handleLetter(index)}
+                style={({ pressed }) => [
+                  styles.letterButton,
+                  used && styles.letterButtonUsed,
+                  pressed && !used && styles.grayButtonPressed,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.letterText,
+                    used && styles.letterTextUsed,
+                  ]}
+                >
+                  {letter}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  body: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  top: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bottom: {
+    width: '100%',
+    alignItems: 'center',
+  },
+  audioButton: {
+    width: 92,
+    height: 92,
+    borderRadius: radius.circle,
+    backgroundColor: colors.pink,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  audioButtonPressed: {
+    backgroundColor: colors.pinkPressed,
+  },
+  inputRow: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  iconButton: {
+    width: 52,
+    height: 52,
+    borderRadius: radius.button,
+    backgroundColor: colors.button,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  grayButtonPressed: {
+    backgroundColor: colors.buttonPressed,
+  },
+  field: {
+    flex: 1,
+    height: 52,
+    borderRadius: radius.button,
+    backgroundColor: colors.button,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.sm,
+  },
+  fieldText: {
+    fontSize: 28,
+    fontWeight: '500',
+    color: colors.buttonText,
+    letterSpacing: 1,
+    textAlign: 'center',
+  },
+  fieldTextCorrect: {
+    color: colors.success,
+  },
+  fieldTextWrong: {
+    color: colors.danger,
+  },
+  lettersRow: {
+    marginTop: spacing.md,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  letterButton: {
+    width: 50,
+    height: 50,
+    borderRadius: radius.circle,
+    backgroundColor: colors.button,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  letterButtonUsed: {
+    opacity: 0.3,
+  },
+  letterText: {
+    fontSize: 24,
+    fontWeight: '400',
+    color: colors.text,
+  },
+  letterTextUsed: {
+    color: colors.textMuted,
+  },
+});
