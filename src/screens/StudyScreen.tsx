@@ -46,6 +46,7 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
   const [failed, setFailed] = useState(false);
   const [repetition, setRepetition] = useState<RepetitionState | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const wrongTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -70,6 +71,7 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
     return () => {
       cancelled = true;
       if (timerRef.current) clearTimeout(timerRef.current);
+      if (wrongTimerRef.current) clearTimeout(wrongTimerRef.current);
       void Speech.stop();
     };
   }, [repository]);
@@ -167,6 +169,10 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
 
     if (option.id === current.id) {
       void Speech.stop();
+      if (wrongTimerRef.current) {
+        clearTimeout(wrongTimerRef.current);
+        wrongTimerRef.current = null;
+      }
       const snapshot = repetition;
       setRepetition({ ...repetition, correctId: option.id, wrongIds: [] });
       if (timerRef.current) clearTimeout(timerRef.current);
@@ -177,17 +183,26 @@ export function StudyScreen({ repository, onExit }: StudyScreenProps) {
       return;
     }
 
-    if (!repetition.wrongIds.includes(option.id)) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(
-        (error) => {
-          console.error('[StudyScreen] haptics failed', error);
-        },
+    // Неверный ответ: красная подсветка и вибрация ненадолго, затем гаснут.
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(
+      (error) => {
+        console.error('[StudyScreen] haptics failed', error);
+      },
+    );
+    setRepetition({ ...repetition, wrongIds: [option.id] });
+    if (wrongTimerRef.current) clearTimeout(wrongTimerRef.current);
+    const wrongId = option.id;
+    wrongTimerRef.current = setTimeout(() => {
+      wrongTimerRef.current = null;
+      setRepetition((previous) =>
+        previous && previous.wrongIds.includes(wrongId)
+          ? {
+              ...previous,
+              wrongIds: previous.wrongIds.filter((id) => id !== wrongId),
+            }
+          : previous,
       );
-      setRepetition({
-        ...repetition,
-        wrongIds: [...repetition.wrongIds, option.id],
-      });
-    }
+    }, 500);
   }
 
   async function handleAnswer(answer: Answer): Promise<void> {
