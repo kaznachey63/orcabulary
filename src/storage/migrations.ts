@@ -122,6 +122,16 @@ export const migrations: Migration[] = [
       `);
     },
   },
+  {
+    // Dev-режим: ручной сброс прогресса по просьбе пользователя (31.12.2026).
+    version: 10,
+    async up(db: SQLiteDatabase): Promise<void> {
+      await db.execAsync(`
+        DELETE FROM review_events;
+        DELETE FROM word_progress;
+      `);
+    },
+  },
 ];
 
 export function getSchemaVersion(): number {
