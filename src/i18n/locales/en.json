@@ -101,10 +101,11 @@
     "learningTitle": "Being learned now",
     "learnedCount": "Words learned",
     "learningCount": "Being learned now",
-    "searchPlaceholder": "Search word",
     "statusLearned": "learned",
     "statusDifficult": "needs review",
     "statusNew": "new",
-    "empty": "No words found"
+    "empty": "No words found yet",
+    "searchLabel": "Search",
+    "wordNotFound": "Word not found"
   }
 }

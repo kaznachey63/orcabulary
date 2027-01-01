@@ -80,7 +80,7 @@ export function HomeScreen({
   const left = Math.max(0, goal - done);
   const progress = Math.min(1, done / Math.max(1, goal));
   const learnedCount = words.filter((word) => word.status === 'learned').length;
-  const learningCount = words.filter((word) => word.status !== 'learned').length;
+  const learningCount = words.filter((word) => word.status === 'difficult').length;
 
   return (
     <View style={styles.container}>

@@ -125,12 +125,12 @@ export function BottomTabBar({ active, onChange }: BottomTabBarProps) {
     {
       key: 'learn',
       label: t('tabs.learn'),
-      icon: (color) => <LearnIcon size={22} color={color} />,
+      icon: (color) => <LearnIcon size={24} color={color} />,
     },
     {
       key: 'settings',
       label: t('tabs.settings'),
-      icon: (color) => <GearIcon size={22} color={color} />,
+      icon: (color) => <GearIcon size={24} color={color} />,
     },
   ];
 
@@ -180,16 +180,16 @@ function makeStyles(colors: Palette) {
       flexDirection: 'row',
       alignSelf: 'center',
       width: '100%',
-      maxWidth: 240,
+      maxWidth: 300,
       padding: TAB_PADDING,
-      borderRadius: 16,
+      borderRadius: 18,
     },
     thumb: {
       position: 'absolute',
       top: TAB_PADDING,
       bottom: TAB_PADDING,
       left: TAB_PADDING,
-      borderRadius: 13,
+      borderRadius: 14,
       backgroundColor: colors.glass,
       borderWidth: 1,
       borderColor: colors.glassBorder,
@@ -203,11 +203,11 @@ function makeStyles(colors: Palette) {
       flex: 1,
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 1,
-      paddingVertical: 2,
+      gap: 2,
+      paddingVertical: spacing.xs,
     },
     label: {
-      fontSize: 11,
+      fontSize: 12,
       fontWeight: '500',
     },
   });

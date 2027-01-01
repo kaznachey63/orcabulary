@@ -101,10 +101,11 @@
     "learningTitle": "Сейчас изучаются",
     "learnedCount": "Изучено слов",
     "learningCount": "Сейчас изучаются",
-    "searchPlaceholder": "Поиск слова",
     "statusLearned": "изучено",
     "statusDifficult": "нужно повторить",
     "statusNew": "новое",
-    "empty": "Слова не найдены"
+    "empty": "Пока что слова не найдены",
+    "searchLabel": "Поиск",
+    "wordNotFound": "Слово не найдено"
   }
 }

@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 import { BackIcon } from '../components/BackIcon';
 import type { WordRecord } from '../domain/types';
@@ -57,7 +58,7 @@ export function VocabularyScreen({
     const needle = query.trim().toLowerCase();
     return words.filter((word) => {
       const matchesMode =
-        mode === 'learned' ? word.status === 'learned' : word.status !== 'learned';
+        mode === 'learned' ? word.status === 'learned' : word.status === 'difficult';
       if (!matchesMode) return false;
       if (!needle) return true;
       return (
@@ -93,12 +94,12 @@ export function VocabularyScreen({
       </View>
 
       <View style={styles.searchWrapper}>
+        <SearchIcon size={20} color={colors.textMuted} />
         <TextInput
           testID="vocabulary-search"
+          accessibilityLabel={t('vocabulary.searchLabel')}
           value={query}
           onChangeText={setQuery}
-          placeholder={t('vocabulary.searchPlaceholder')}
-          placeholderTextColor={colors.textMuted}
           autoCapitalize="none"
           autoCorrect={false}
           clearButtonMode="while-editing"
@@ -106,26 +107,51 @@ export function VocabularyScreen({
         />
       </View>
 
-      <FlatList
-        data={visible}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.listContent}
-        keyboardShouldPersistTaps="handled"
-        ListEmptyComponent={
-          <Text style={styles.emptyText}>{t('vocabulary.empty')}</Text>
-        }
-        renderItem={({ item }) => (
-          <View style={styles.row}>
-            <View style={styles.rowText}>
-              <Text style={styles.english}>{item.english}</Text>
-              <Text style={styles.russian}>{item.russian}</Text>
-              <Text style={styles.status}>{statusLabel(item)}</Text>
+      <View style={styles.listCard}>
+        <FlatList
+          data={visible}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={styles.listContent}
+          keyboardShouldPersistTaps="handled"
+          ListEmptyComponent={
+            <Text style={styles.emptyText}>
+              {query.trim()
+                ? t('vocabulary.wordNotFound')
+                : t('vocabulary.empty')}
+            </Text>
+          }
+          renderItem={({ item, index }) => (
+            <View
+              style={[
+                styles.row,
+                index < visible.length - 1 && styles.rowDivider,
+              ]}
+            >
+              <View style={styles.rowText}>
+                <Text style={styles.english}>{item.english}</Text>
+                <Text style={styles.russian}>{item.russian}</Text>
+                <Text style={styles.status}>{statusLabel(item)}</Text>
+              </View>
+              <Text style={styles.chevronText}>›</Text>
             </View>
-            <Text style={styles.chevronText}>›</Text>
-          </View>
-        )}
-      />
+          )}
+        />
+      </View>
     </View>
+  );
+}
+
+function SearchIcon({ size, color }: { size: number; color: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Circle cx={11} cy={11} r={6.5} stroke={color} strokeWidth={1.8} />
+      <Path
+        d="M16 16l4.5 4.5"
+        stroke={color}
+        strokeWidth={1.8}
+        strokeLinecap="round"
+      />
+    </Svg>
   );
 }
 
@@ -159,31 +185,42 @@ function makeStyles(colors: Palette) {
       textAlign: 'center',
     },
     searchWrapper: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
       marginHorizontal: spacing.md,
       marginBottom: spacing.sm,
-    },
-    searchInput: {
       height: 40,
       borderRadius: radius.button,
       backgroundColor: colors.card,
       paddingHorizontal: spacing.md,
+    },
+    searchInput: {
+      flex: 1,
+      height: '100%',
       fontSize: 16,
       color: colors.text,
     },
-    listContent: {
+    listCard: {
+      flex: 1,
       marginHorizontal: spacing.md,
-      paddingBottom: spacing.xl,
+      marginBottom: spacing.md,
       borderRadius: radius.card,
       backgroundColor: colors.card,
       overflow: 'hidden',
+    },
+    listContent: {
+      paddingBottom: spacing.md,
     },
     row: {
       flexDirection: 'row',
       alignItems: 'center',
       paddingHorizontal: spacing.md,
       paddingVertical: 12,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.background,
+    },
+    rowDivider: {
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.segment,
     },
     rowText: {
       flex: 1,
