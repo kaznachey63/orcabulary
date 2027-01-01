@@ -28,7 +28,7 @@ const TAB_ORDER: MainTab[] = ['learn', 'settings'];
 const TAB_PADDING = 3;
 const TAB_GAP = 16;
 const THUMB_INSET = 12;
-const THUMB_VERTICAL_INSET = 1;
+const THUMB_VERTICAL_INSET = -1;
 
 export function BottomTabBar({ active, onChange }: BottomTabBarProps) {
   const { t } = useTranslation();
@@ -218,7 +218,8 @@ function makeStyles(colors: Palette) {
       alignItems: 'center',
       justifyContent: 'center',
       gap: 1,
-      paddingVertical: 1,
+      paddingTop: 4,
+      paddingBottom: 0,
     },
     label: {
       fontSize: 12,
