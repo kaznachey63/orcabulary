@@ -36,9 +36,10 @@ function makeStyles(colors: Palette) {
       alignItems: 'center',
       justifyContent: 'flex-end',
       paddingHorizontal: spacing.lg,
-      paddingBottom: '16%',
     },
     startButton: {
+      position: 'absolute',
+      bottom: '8%',
       width: '100%',
       maxWidth: 360,
       paddingVertical: 18,
