@@ -118,13 +118,7 @@ export function SettingsScreen({
   }
 
   return (
-    <View style={styles.flex}>
-      <View style={styles.topBar}>
-        <Text style={styles.topBarTitle} testID="settings-header">
-          {t('settings.title')}
-        </Text>
-      </View>
-      <ScrollView style={styles.flex} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.flex} contentContainerStyle={styles.content}>
       <Text style={styles.sectionLabel}>{t('settings.account')}</Text>
       <View style={styles.group}>
         <Text style={styles.accountEmail}>orcabulary@example.com</Text>
@@ -224,8 +218,7 @@ export function SettingsScreen({
           styles={styles}
         />
       </View>
-      </ScrollView>
-    </View>
+    </ScrollView>
   );
 }
 
@@ -274,19 +267,6 @@ function makeStyles(colors: Palette) {
     content: {
       padding: spacing.md,
       paddingBottom: spacing.xl,
-    },
-    topBar: {
-      height: 48,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: colors.card,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.segment,
-    },
-    topBarTitle: {
-      fontSize: 18,
-      fontWeight: '600',
-      color: colors.text,
     },
     headerTitle: {
       fontSize: 18,
