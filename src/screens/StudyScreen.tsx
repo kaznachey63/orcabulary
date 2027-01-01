@@ -46,6 +46,7 @@ interface StudyScreenProps {
   /** Выбранные коллекции: слова из остальных не участвуют в изучении и повторении. */
   selectedCollections: readonly string[];
   onExit: () => void;
+  onOpenCollections: () => void;
 }
 
 interface RepetitionState {
@@ -90,6 +91,7 @@ export function StudyScreen({
   dailyGoal,
   selectedCollections,
   onExit,
+  onOpenCollections,
 }: StudyScreenProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -638,12 +640,19 @@ export function StudyScreen({
         <Text style={styles.doneText}>
           {noCollections ? t('study.noCollections') : t('study.allDone')}
         </Text>
+        {noCollections && (
+          <Text style={styles.noCollectionsHint}>
+            {t('study.noCollectionsHint')}
+          </Text>
+        )}
         <Pressable
-          testID="back-home-button"
-          onPress={onExit}
+          testID={noCollections ? 'open-collections-button' : 'back-home-button'}
+          onPress={noCollections ? onOpenCollections : onExit}
           style={styles.secondaryButton}
         >
-          <Text style={styles.secondaryButtonText}>{t('study.backHome')}</Text>
+          <Text style={styles.secondaryButtonText}>
+            {noCollections ? t('study.openCollections') : t('study.backHome')}
+          </Text>
         </Pressable>
       </View>
     );
@@ -1066,7 +1075,13 @@ function makeStyles(colors: Palette) {
     fontWeight: '600',
     color: colors.text,
     textAlign: 'center',
-    marginBottom: spacing.lg,
+    marginBottom: spacing.sm,
+  },
+  noCollectionsHint: {
+    fontSize: 15,
+    color: colors.textMuted,
+    textAlign: 'center',
+    paddingHorizontal: spacing.lg,
   },
   secondaryButton: {
     marginTop: spacing.lg,

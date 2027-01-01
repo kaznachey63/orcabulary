@@ -26,7 +26,9 @@
     "enhancedMessage": "You've collected 5 words that are hard to remember.",
     "ok": "OK",
     "reviewTitle": "Review ({{count}})",
-    "noCollections": "No collections selected"
+    "noCollections": "No collections selected",
+    "noCollectionsHint": "Go to Collections and choose collections to study.",
+    "openCollections": "Open collections"
   },
   "tabs": {
     "learn": "Learn",

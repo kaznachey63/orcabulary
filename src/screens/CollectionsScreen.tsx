@@ -79,8 +79,6 @@ export function CollectionsScreen({
 
   return (
     <ScrollView style={styles.flex} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>{t('tabs.collections')}</Text>
-
       <View style={styles.toolbar}>
         <Text style={styles.selectedCount}>
           {t('collections.selectedCount', {
@@ -161,13 +159,6 @@ function makeStyles(colors: Palette) {
     content: {
       padding: spacing.md,
       paddingBottom: spacing.xl,
-    },
-    title: {
-      fontSize: 28,
-      fontWeight: '700',
-      color: colors.text,
-      textAlign: 'center',
-      marginBottom: spacing.md,
     },
     toolbar: {
       marginBottom: spacing.sm,

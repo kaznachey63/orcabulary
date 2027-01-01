@@ -37,7 +37,7 @@ import { spacing } from './src/theme';
 const TIME_FLUSH_INTERVAL_MS = 5000;
 
 type RootStackParamList = {
-  Main: undefined;
+  Main: { tab?: MainTab } | undefined;
   Study: undefined;
   About: undefined;
   Vocabulary: { mode: VocabularyMode };
@@ -52,11 +52,19 @@ interface MainScreenProps
   repository: LearningRepository;
 }
 
-function MainScreen({ navigation, repository }: MainScreenProps) {
+function MainScreen({ navigation, route, repository }: MainScreenProps) {
   const { colors } = useTheme();
   const { settings, onChangeSettings } = useSettings();
   const insets = useSafeAreaInsets();
-  const [tab, setTab] = useState<MainTab>('collections');
+  const [tab, setTab] = useState<MainTab>('learn');
+
+  useEffect(() => {
+    const requested = route.params?.tab;
+    if (requested) {
+      setTab(requested);
+      navigation.setParams({ tab: undefined });
+    }
+  }, [route.params?.tab, navigation]);
 
   return (
     <View style={[styles.flex, { backgroundColor: colors.background, paddingTop: insets.top }]}>
@@ -157,6 +165,9 @@ function StudyScreenWrapper({ navigation, repository }: StudyScreenWrapperProps)
         dailyGoal={settings.dailyGoal}
         selectedCollections={settings.selectedCollections}
         onExit={() => navigation.goBack()}
+        onOpenCollections={() =>
+          navigation.navigate('Main', { tab: 'collections' })
+        }
       />
     </View>
   );
