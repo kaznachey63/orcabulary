@@ -131,14 +131,15 @@ function MainScreen({ navigation, route, repository }: MainScreenProps) {
             onOpenVocabulary={(mode) => navigation.navigate('Vocabulary', { mode })}
           />
         </View>
-        {tab === 'collections' && (
+        <View style={[styles.flex, tab !== 'collections' && styles.hidden]}>
           <CollectionsScreen
             repository={repository}
             settings={settings}
+            active={tab === 'collections'}
             onChangeSettings={onChangeSettings}
             onOpenCollection={(group) => navigation.navigate('CollectionWords', { group })}
           />
-        )}
+        </View>
         {tab === 'settings' && (
           <SettingsScreen
             repository={repository}

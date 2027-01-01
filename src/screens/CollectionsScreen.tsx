@@ -13,6 +13,7 @@ import { useTheme } from '../themeContext';
 interface CollectionsScreenProps {
   repository: LearningRepository;
   settings: AppSettings;
+  active: boolean;
   onChangeSettings: (next: AppSettings) => void;
   onOpenCollection: (group: string) => void;
 }
@@ -20,6 +21,7 @@ interface CollectionsScreenProps {
 export function CollectionsScreen({
   repository,
   settings,
+  active,
   onChangeSettings,
   onOpenCollection,
 }: CollectionsScreenProps) {
@@ -31,6 +33,7 @@ export function CollectionsScreen({
 
   useFocusEffect(
     useCallback(() => {
+      if (!active) return undefined;
       let cancelled = false;
       async function load(): Promise<void> {
         try {
@@ -47,7 +50,7 @@ export function CollectionsScreen({
       return () => {
         cancelled = true;
       };
-    }, [repository]),
+    }, [repository, active]),
   );
 
   const statsByGroup = useMemo(() => {
