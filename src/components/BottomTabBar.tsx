@@ -27,6 +27,8 @@ interface BottomTabBarProps {
 const TAB_ORDER: MainTab[] = ['learn', 'settings'];
 const TAB_PADDING = 3;
 const TAB_GAP = 16;
+const THUMB_INSET = 12;
+const THUMB_VERTICAL_INSET = 1;
 
 export function BottomTabBar({ active, onChange }: BottomTabBarProps) {
   const { t } = useTranslation();
@@ -149,7 +151,10 @@ export function BottomTabBar({ active, onChange }: BottomTabBarProps) {
           <Animated.View
             style={[
               styles.thumb,
-              { width: tabWidth, transform: [{ translateX }, { scale }] },
+              {
+                width: Math.max(0, tabWidth - THUMB_INSET * 2),
+                transform: [{ translateX }, { scale }],
+              },
             ]}
           />
         )}
@@ -195,10 +200,10 @@ function makeStyles(colors: Palette) {
     },
     thumb: {
       position: 'absolute',
-      top: TAB_PADDING,
-      bottom: TAB_PADDING,
-      left: TAB_PADDING,
-      borderRadius: 14,
+      top: THUMB_VERTICAL_INSET,
+      bottom: THUMB_VERTICAL_INSET,
+      left: TAB_PADDING + THUMB_INSET,
+      borderRadius: 999,
       backgroundColor: colors.glass,
       borderWidth: 1,
       borderColor: colors.glassBorder,
