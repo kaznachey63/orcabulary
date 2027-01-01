@@ -82,6 +82,7 @@ export function HomeScreen({
 
   const done = cards ?? 0;
   const shownDone = Math.min(done, goal);
+  const reached = cards !== null && done >= goal;
   const progress = Math.min(1, done / Math.max(1, goal));
   const scopedWords = filterWordsByCollections(words, settings.selectedCollections);
   const learnedCount = scopedWords.filter((word) => word.status === 'learned').length;
@@ -104,7 +105,15 @@ export function HomeScreen({
           </Text>
 
           <View style={styles.bar}>
-            <View style={[styles.barFill, { width: `${progress * 100}%` }]} />
+            <View
+              style={[
+                styles.barFill,
+                {
+                  width: `${progress * 100}%`,
+                  backgroundColor: reached ? colors.success : colors.pink,
+                },
+              ]}
+            />
           </View>
         </View>
 
