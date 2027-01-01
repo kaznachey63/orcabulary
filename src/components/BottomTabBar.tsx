@@ -12,19 +12,19 @@ import {
 import type { LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { GearIcon, LearnIcon, ProfileIcon } from './TabIcons';
+import { GearIcon, LearnIcon } from './TabIcons';
 import { spacing } from '../theme';
 import type { Palette } from '../theme';
 import { useTheme } from '../themeContext';
 
-export type MainTab = 'learn' | 'settings' | 'profile';
+export type MainTab = 'learn' | 'settings';
 
 interface BottomTabBarProps {
   active: MainTab;
   onChange: (tab: MainTab) => void;
 }
 
-const TAB_ORDER: MainTab[] = ['learn', 'settings', 'profile'];
+const TAB_ORDER: MainTab[] = ['learn', 'settings'];
 const TAB_PADDING = 4;
 
 export function BottomTabBar({ active, onChange }: BottomTabBarProps) {
@@ -131,11 +131,6 @@ export function BottomTabBar({ active, onChange }: BottomTabBarProps) {
       key: 'settings',
       label: t('tabs.settings'),
       icon: (color) => <GearIcon size={24} color={color} />,
-    },
-    {
-      key: 'profile',
-      label: t('tabs.profile'),
-      icon: (color) => <ProfileIcon size={24} color={color} />,
     },
   ];
 

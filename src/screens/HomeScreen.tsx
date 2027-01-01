@@ -1,22 +1,121 @@
-import { useMemo } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { localDateKey, splitDuration } from '../domain/stats';
+import type { AppSettings } from '../domain/types';
+import type { LearningRepository } from '../storage/types';
 import { radius, spacing } from '../theme';
 import type { Palette } from '../theme';
 import { useTheme } from '../themeContext';
 
 interface HomeScreenProps {
+  repository: LearningRepository;
+  settings: AppSettings;
   onStart: () => void;
 }
 
-export function HomeScreen({ onStart }: HomeScreenProps) {
+export function HomeScreen({ repository, settings, onStart }: HomeScreenProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
+  const [cards, setCards] = useState<number | null>(null);
+  const [totalSeconds, setTotalSeconds] = useState<number | null>(null);
+  const [todaySeconds, setTodaySeconds] = useState<number | null>(null);
+  const goal = settings.dailyGoal;
+
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      async function load(): Promise<void> {
+        try {
+          const [today, total] = await Promise.all([
+            repository.getDailyStats(localDateKey()),
+            repository.getTotalLearningSeconds(),
+          ]);
+          if (cancelled) return;
+          setCards(today.cards);
+          setTotalSeconds(total);
+          setTodaySeconds(today.learningSeconds);
+        } catch (error) {
+          console.error('[HomeScreen] load stats failed', error);
+          if (cancelled) return;
+          setCards(0);
+          setTotalSeconds(0);
+          setTodaySeconds(0);
+        }
+      }
+      void load();
+      return () => {
+        cancelled = true;
+      };
+    }, [repository]),
+  );
+
+  function formatDuration(seconds: number): string {
+    const { hours, minutes, seconds: secs } = splitDuration(seconds);
+    if (hours > 0) {
+      return t('settings.durationHoursMinutes', { h: hours, m: minutes });
+    }
+    if (minutes > 0) {
+      return t('settings.durationMinutes', { m: minutes });
+    }
+    return t('settings.durationSeconds', { s: secs });
+  }
+
+  const done = cards ?? 0;
+  const reached = cards !== null && done >= goal;
+  const left = Math.max(0, goal - done);
+  const progress = Math.min(1, done / Math.max(1, goal));
 
   return (
     <View style={styles.container}>
+      <ScrollView
+        style={styles.flex}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.card}>
+          <Text style={styles.goalLabel}>{t('profile.todayGoal')}</Text>
+          <Text style={styles.progressText} testID="profile-progress">
+            {t('profile.progress', { done, goal })}
+          </Text>
+
+          <View style={styles.bar}>
+            <View style={[styles.barFill, { width: `${progress * 100}%` }]} />
+          </View>
+
+          <Text
+            style={[styles.message, reached && styles.messageDone]}
+            testID="profile-message"
+          >
+            {reached
+              ? t('profile.goalDone')
+              : cards === null
+                ? ''
+                : t('profile.goalInProgress', { left })}
+          </Text>
+        </View>
+
+        <Text style={styles.sectionLabel}>{t('settings.statistics')}</Text>
+        <View style={styles.statsCard}>
+          <View style={styles.statsRow}>
+            <Text style={styles.statsLabel}>{t('settings.timeTotal')}</Text>
+            <Text style={styles.statsValue} testID="stats-total-time">
+              {totalSeconds === null ? '…' : formatDuration(totalSeconds)}
+            </Text>
+          </View>
+          <View style={styles.divider} />
+          <View style={styles.statsRow}>
+            <Text style={styles.statsLabel}>{t('settings.timeToday')}</Text>
+            <Text style={styles.statsValue} testID="stats-today-time">
+              {todaySeconds === null ? '…' : formatDuration(todaySeconds)}
+            </Text>
+          </View>
+        </View>
+      </ScrollView>
+
       <Pressable
         testID="start-learning-button"
         accessibilityRole="button"
@@ -33,13 +132,92 @@ function makeStyles(colors: Palette) {
   return StyleSheet.create({
     container: {
       flex: 1,
+    },
+    flex: {
+      flex: 1,
+    },
+    content: {
+      paddingHorizontal: spacing.md,
+      paddingTop: spacing.md,
+      paddingBottom: 120,
+    },
+    card: {
+      borderRadius: radius.card,
+      backgroundColor: colors.card,
+      padding: spacing.lg,
       alignItems: 'center',
-      justifyContent: 'flex-end',
-      paddingHorizontal: spacing.lg,
+    },
+    goalLabel: {
+      fontSize: 15,
+      color: colors.textMuted,
+    },
+    progressText: {
+      marginTop: spacing.sm,
+      fontSize: 36,
+      fontWeight: '700',
+      color: colors.text,
+    },
+    bar: {
+      marginTop: spacing.md,
+      width: '100%',
+      height: 10,
+      borderRadius: 5,
+      backgroundColor: colors.segment,
+      overflow: 'hidden',
+    },
+    barFill: {
+      height: '100%',
+      borderRadius: 5,
+      backgroundColor: colors.pink,
+    },
+    message: {
+      marginTop: spacing.md,
+      fontSize: 17,
+      color: colors.textMuted,
+      textAlign: 'center',
+    },
+    messageDone: {
+      color: colors.success,
+      fontWeight: '600',
+    },
+    sectionLabel: {
+      marginTop: spacing.md,
+      marginBottom: spacing.sm,
+      marginLeft: spacing.xs,
+      fontSize: 13,
+      fontWeight: '500',
+      color: colors.textMuted,
+      letterSpacing: 0.5,
+      textTransform: 'uppercase',
+    },
+    statsCard: {
+      borderRadius: radius.card,
+      backgroundColor: colors.card,
+      paddingHorizontal: spacing.md,
+    },
+    statsRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingVertical: 14,
+    },
+    statsLabel: {
+      fontSize: 17,
+      color: colors.text,
+    },
+    statsValue: {
+      fontSize: 17,
+      fontWeight: '600',
+      color: colors.text,
+    },
+    divider: {
+      height: 1,
+      backgroundColor: colors.background,
     },
     startButton: {
       position: 'absolute',
       bottom: '8%',
+      alignSelf: 'center',
       width: '100%',
       maxWidth: 360,
       paddingVertical: 18,

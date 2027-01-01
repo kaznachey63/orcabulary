@@ -20,7 +20,6 @@ import { DEFAULT_SETTINGS } from './src/domain/types';
 import type { AppSettings } from './src/domain/types';
 import { AboutScreen } from './src/screens/AboutScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
-import { ProfileScreen } from './src/screens/ProfileScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { StudyScreen } from './src/screens/StudyScreen';
 import { createSqliteRepository } from './src/storage/sqliteRepository';
@@ -54,16 +53,18 @@ function MainScreen({ navigation, repository }: MainScreenProps) {
     <View style={[styles.flex, { backgroundColor: colors.background, paddingTop: insets.top }]}>
       <View style={styles.flex}>
         {tab === 'learn' ? (
-          <HomeScreen onStart={() => navigation.navigate('Study')} />
-        ) : tab === 'settings' ? (
+          <HomeScreen
+            repository={repository}
+            settings={settings}
+            onStart={() => navigation.navigate('Study')}
+          />
+        ) : (
           <SettingsScreen
             repository={repository}
             settings={settings}
             onChangeSettings={onChangeSettings}
             onOpenAbout={() => navigation.navigate('About')}
           />
-        ) : (
-          <ProfileScreen repository={repository} settings={settings} />
         )}
       </View>
       <BottomTabBar active={tab} onChange={setTab} />

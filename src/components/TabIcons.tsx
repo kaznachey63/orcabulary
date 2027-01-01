@@ -34,17 +34,3 @@ export function GearIcon({ size = 24, color = '#1B1B1F' }: IconProps) {
   );
 }
 
-/** Силуэт для вкладки «Профиль». */
-export function ProfileIcon({ size = 24, color = '#1B1B1F' }: IconProps) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <Circle cx={12} cy={8} r={4} stroke={color} strokeWidth={1.8} />
-      <Path
-        d="M4.5 20c.8-3.6 3.7-5.5 7.5-5.5s6.7 1.9 7.5 5.5"
-        stroke={color}
-        strokeWidth={1.8}
-        strokeLinecap="round"
-      />
-    </Svg>
-  );
-}

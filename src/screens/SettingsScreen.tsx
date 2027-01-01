@@ -1,12 +1,11 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { SegmentedControl } from '../components/SegmentedControl';
-import { localDateKey, splitDuration } from '../domain/stats';
 import {
   DAILY_GOAL_OPTIONS,
   REPETITION_SIZE_OPTIONS,
@@ -39,39 +38,6 @@ export function SettingsScreen({
   const { t } = useTranslation();
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
-  const [totalSeconds, setTotalSeconds] = useState<number | null>(null);
-  const [todaySeconds, setTodaySeconds] = useState<number | null>(null);
-
-  const loadStats = useCallback(async (): Promise<void> => {
-    try {
-      const [total, today] = await Promise.all([
-        repository.getTotalLearningSeconds(),
-        repository.getDailyStats(localDateKey()),
-      ]);
-      setTotalSeconds(total);
-      setTodaySeconds(today.learningSeconds);
-    } catch (error) {
-      console.error('[SettingsScreen] load stats failed', error);
-      setTotalSeconds(0);
-      setTodaySeconds(0);
-    }
-  }, [repository]);
-
-  useEffect(() => {
-    void loadStats();
-  }, [loadStats]);
-
-  function formatDuration(seconds: number): string {
-    const { hours, minutes, seconds: secs } = splitDuration(seconds);
-    if (hours > 0) {
-      return t('settings.durationHoursMinutes', { h: hours, m: minutes });
-    }
-    if (minutes > 0) {
-      return t('settings.durationMinutes', { m: minutes });
-    }
-    return t('settings.durationSeconds', { s: secs });
-  }
-
   function handleSaveProgress(): void {
     void (async () => {
       try {
@@ -107,7 +73,6 @@ export function SettingsScreen({
         const file = new File(asset.uri);
         const text = await file.text();
         await repository.importProgress(text);
-        await loadStats();
         Alert.alert(t('settings.title'), t('settings.restoreProgressDone'));
       } catch (error) {
         console.error('[SettingsScreen] restore progress failed', error);
@@ -126,7 +91,6 @@ export function SettingsScreen({
           void (async () => {
             try {
               await repository.resetProgress();
-              await loadStats();
             } catch (error) {
               console.error('[SettingsScreen] reset progress failed', error);
             }
@@ -213,23 +177,6 @@ export function SettingsScreen({
         onChange={(dailyGoal) => onChangeSettings({ ...settings, dailyGoal })}
         testIDPrefix="daily-goal"
       />
-
-      <Text style={styles.sectionLabel}>{t('settings.statistics')}</Text>
-      <View style={styles.group}>
-        <View style={styles.statsRow}>
-          <Text style={styles.statsLabel}>{t('settings.timeTotal')}</Text>
-          <Text style={styles.statsValue} testID="stats-total-time">
-            {totalSeconds === null ? '…' : formatDuration(totalSeconds)}
-          </Text>
-        </View>
-        <View style={styles.divider} />
-        <View style={styles.statsRow}>
-          <Text style={styles.statsLabel}>{t('settings.timeToday')}</Text>
-          <Text style={styles.statsValue} testID="stats-today-time">
-            {todaySeconds === null ? '…' : formatDuration(todaySeconds)}
-          </Text>
-        </View>
-      </View>
 
       <Text style={styles.sectionLabel}>{t('settings.progress')}</Text>
       <View style={styles.group}>
@@ -440,21 +387,6 @@ function makeStyles(colors: Palette) {
       marginRight: spacing.xs,
       fontSize: 13,
       color: colors.textMuted,
-    },
-    statsRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingVertical: 14,
-    },
-    statsLabel: {
-      fontSize: 17,
-      color: colors.text,
-    },
-    statsValue: {
-      fontSize: 17,
-      fontWeight: '600',
-      color: colors.text,
     },
     aboutCard: {
       marginHorizontal: spacing.md,

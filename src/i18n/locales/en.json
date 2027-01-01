@@ -28,8 +28,7 @@
   },
   "tabs": {
     "learn": "Learn",
-    "settings": "Settings",
-    "profile": "Profile"
+    "settings": "Settings"
   },
   "app": {
     "name": "Orcabulary"
@@ -75,7 +74,6 @@
     "stub": "This section is under development."
   },
   "profile": {
-    "title": "Profile",
     "todayGoal": "Today's goal",
     "progress": "{{done}} of {{goal}}",
     "goalDone": "Goal reached — great job! You can rest.",
