@@ -57,7 +57,7 @@
     "saveProgress": "Сохранить прогресс в файл",
     "restoreProgress": "Восстановить прогресс из файла",
     "resetProgress": "Сбросить прогресс",
-    "resetProgressConfirm": "Сбросить весь прогресс обучения? Настройки останутся.",
+    "resetProgressConfirm": "Сбросить весь прогресс обучения?",
     "saveProgressError": "Не удалось сохранить прогресс.",
     "restoreProgressDone": "Прогресс восстановлен.",
     "restoreProgressError": "Не удалось восстановить прогресс: файл повреждён или не подходит.",
@@ -68,7 +68,10 @@
     "termsOfUse": "Условия использования",
     "stub": "Раздел пока в разработке.",
     "resetSettings": "Сбросить настройки по умолчанию",
-    "resetSettingsConfirm": "Вернуть настройки по умолчанию (русский язык, системная тема, 5 карточек в репетиции, норма 20 в день)?"
+    "resetSettingsConfirm": "Сбросить настройки по умолчанию?",
+    "resetSection": "Сброс",
+    "resetAll": "Сбросить всё",
+    "resetAllConfirm": "Сбросить весь прогресс и настройки по умолчанию?"
   },
   "profile": {
     "todayGoal": "Цель на сегодня",
@@ -92,17 +95,15 @@
     "interjection": "междометие"
   },
   "vocabulary": {
-    "learnedTitle": "Изученные слова",
-    "learningTitle": "Сейчас изучаются",
+    "learnedTitle": "Изученные слова ({{count}})",
+    "learningTitle": "Сейчас изучаются ({{count}})",
     "learnedCount": "Изучено слов",
     "learningCount": "Сейчас изучаются",
-    "statusLearned": "изучено",
-    "statusDifficult": "нужно повторить",
-    "statusNew": "новое",
     "searchLabel": "Поиск",
     "wordNotFound": "Слово не найдено",
     "progressSection": "Прогресс",
     "emptyLearned": "Отправляйся учить слова, чтобы встретить их здесь!",
-    "emptyLearning": "Отправляйся учить слова, чтобы они появились здесь!"
+    "emptyLearning": "Отправляйся учить слова, чтобы они появились здесь!",
+    "wordTitle": "Слово"
   }
 }

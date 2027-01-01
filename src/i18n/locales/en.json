@@ -57,7 +57,7 @@
     "saveProgress": "Save progress to file",
     "restoreProgress": "Restore progress from file",
     "resetProgress": "Reset progress",
-    "resetProgressConfirm": "Reset all learning progress? Settings will be kept.",
+    "resetProgressConfirm": "Reset all learning progress?",
     "saveProgressError": "Failed to save progress.",
     "restoreProgressDone": "Progress restored.",
     "restoreProgressError": "Failed to restore progress: the file is damaged or incompatible.",
@@ -68,7 +68,10 @@
     "termsOfUse": "Terms of use",
     "stub": "This section is under development.",
     "resetSettings": "Reset settings to defaults",
-    "resetSettingsConfirm": "Restore default settings (Russian language, system theme, 5 repetition cards, daily goal 20)?"
+    "resetSettingsConfirm": "Reset settings to defaults?",
+    "resetSection": "Reset",
+    "resetAll": "Reset everything",
+    "resetAllConfirm": "Reset all progress and settings to defaults?"
   },
   "profile": {
     "todayGoal": "Today's goal",
@@ -92,17 +95,15 @@
     "interjection": "interjection"
   },
   "vocabulary": {
-    "learnedTitle": "Learned words",
-    "learningTitle": "Being learned now",
+    "learnedTitle": "Learned words ({{count}})",
+    "learningTitle": "Being learned now ({{count}})",
     "learnedCount": "Words learned",
     "learningCount": "Being learned now",
-    "statusLearned": "learned",
-    "statusDifficult": "needs review",
-    "statusNew": "new",
     "searchLabel": "Search",
     "wordNotFound": "Word not found",
     "progressSection": "Progress",
     "emptyLearned": "Go learn some words to meet them here!",
-    "emptyLearning": "Go learn some words to see them here!"
+    "emptyLearning": "Go learn some words to see them here!",
+    "wordTitle": "Word"
   }
 }

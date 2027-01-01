@@ -106,7 +106,28 @@ export function SettingsScreen({
       { text: t('settings.cancel'), style: 'cancel' },
       {
         text: t('settings.reset'),
+        style: 'destructive',
         onPress: () => onChangeSettings({ ...DEFAULT_SETTINGS }),
+      },
+    ]);
+  }
+
+  function handleResetAll(): void {
+    Alert.alert(t('settings.resetAll'), t('settings.resetAllConfirm'), [
+      { text: t('settings.cancel'), style: 'cancel' },
+      {
+        text: t('settings.reset'),
+        style: 'destructive',
+        onPress: () => {
+          void (async () => {
+            try {
+              await repository.resetProgress();
+              onChangeSettings({ ...DEFAULT_SETTINGS });
+            } catch (error) {
+              console.error('[SettingsScreen] reset all failed', error);
+            }
+          })();
+        },
       },
     ]);
   }
@@ -166,12 +187,32 @@ export function SettingsScreen({
           label={t('settings.restoreProgress')}
           onPress={handleRestoreProgress}
           testID="restore-progress-button"
+          divider={false}
           styles={styles}
         />
+      </View>
+
+      <Text style={styles.sectionLabel}>{t('settings.resetSection')}</Text>
+      <View style={styles.group}>
         <Row
           label={t('settings.resetProgress')}
           onPress={handleResetProgress}
           testID="reset-progress-button"
+          destructive
+          styles={styles}
+        />
+        <Row
+          label={t('settings.resetSettings')}
+          onPress={handleResetSettings}
+          testID="reset-settings-button"
+          destructive
+          styles={styles}
+        />
+        <Row
+          label={t('settings.resetAll')}
+          onPress={handleResetAll}
+          testID="reset-all-button"
+          destructive
           divider={false}
           styles={styles}
         />
@@ -188,15 +229,6 @@ export function SettingsScreen({
         />
       </View>
 
-      <View style={styles.singleGroup}>
-        <Row
-          label={t('settings.resetSettings')}
-          onPress={handleResetSettings}
-          testID="reset-settings-button"
-          divider={false}
-          styles={styles}
-        />
-      </View>
     </ScrollView>
   );
 }

@@ -24,6 +24,7 @@ import type { VocabularyMode } from './src/screens/HomeScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { StudyScreen } from './src/screens/StudyScreen';
 import { VocabularyScreen } from './src/screens/VocabularyScreen';
+import { WordDetailScreen } from './src/screens/WordDetailScreen';
 import { createSqliteRepository } from './src/storage/sqliteRepository';
 import type { LearningRepository } from './src/storage/types';
 import { ThemeProvider, useTheme } from './src/themeContext';
@@ -37,6 +38,7 @@ type RootStackParamList = {
   Study: undefined;
   About: undefined;
   Vocabulary: { mode: VocabularyMode };
+  WordDetail: { wordId: string };
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -166,6 +168,26 @@ function VocabularyScreenWrapper({
     <VocabularyScreen
       repository={repository}
       mode={route.params.mode}
+      onOpenWord={(wordId) => navigation.navigate('WordDetail', { wordId })}
+      onBack={() => navigation.goBack()}
+    />
+  );
+}
+
+interface WordDetailScreenWrapperProps
+  extends NativeStackScreenProps<RootStackParamList, 'WordDetail'> {
+  repository: LearningRepository;
+}
+
+function WordDetailScreenWrapper({
+  navigation,
+  route,
+  repository,
+}: WordDetailScreenWrapperProps) {
+  return (
+    <WordDetailScreen
+      repository={repository}
+      wordId={route.params.wordId}
       onBack={() => navigation.goBack()}
     />
   );
@@ -231,6 +253,9 @@ function AppContent({ repository, ready, failed }: AppContentProps) {
         <Stack.Screen name="About" component={AboutScreenWrapper} />
         <Stack.Screen name="Vocabulary">
           {(props) => <VocabularyScreenWrapper {...props} repository={repository} />}
+        </Stack.Screen>
+        <Stack.Screen name="WordDetail">
+          {(props) => <WordDetailScreenWrapper {...props} repository={repository} />}
         </Stack.Screen>
       </Stack.Navigator>
     </NavigationContainer>
