@@ -72,7 +72,7 @@ function MainScreen({ navigation, route, repository }: MainScreenProps) {
       Alert.alert(t('study.noCollections'), t('study.noCollectionsHint'), [
         { text: t('settings.cancel'), style: 'cancel' },
         {
-          text: t('study.openCollections'),
+          text: t('study.openCollectionsShort'),
           onPress: () => setTab('collections'),
         },
       ]);

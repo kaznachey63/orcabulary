@@ -28,7 +28,8 @@
     "reviewTitle": "Репетиция ({{count}})",
     "noCollections": "Коллекции не выбраны",
     "noCollectionsHint": "Вернитесь в раздел «Коллекции» и выберите коллекции для изучения.",
-    "openCollections": "Перейти в коллекции"
+    "openCollections": "Перейти в коллекции",
+    "openCollectionsShort": "Перейти"
   },
   "tabs": {
     "learn": "Изучение",
@@ -108,13 +109,15 @@
     "progressSection": "Прогресс",
     "emptyLearned": "Отправляйся учить слова, чтобы встретить их здесь!",
     "emptyLearning": "Отправляйся учить слова, чтобы они появились здесь!",
-    "emptyCollection": "В этой коллекции пока нет слов"
+    "emptyCollection": "В этой коллекции пока нет слов",
+    "statusLearned": "изучено",
+    "statusDifficult": "в процессе",
+    "statusNew": "новое"
   },
   "collections": {
     "selectedCount": "Выбрано: {{selected}} из {{total}}",
     "selectAll": "Выбрать все",
     "clearAll": "Снять все",
-    "wordsProgress": "Изучено {{learned}} из {{total}}",
     "groups": {
       "abstract": "Отвлечённые понятия",
       "body": "Тело",

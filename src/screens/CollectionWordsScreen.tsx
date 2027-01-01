@@ -60,6 +60,12 @@ export function CollectionWordsScreen({
     [words, group],
   );
 
+  function statusLabel(word: WordRecord): string {
+    if (word.status === 'learned') return t('vocabulary.statusLearned');
+    if (word.status === 'difficult') return t('vocabulary.statusDifficult');
+    return t('vocabulary.statusNew');
+  }
+
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
     if (!needle) return groupWords;
@@ -130,6 +136,7 @@ export function CollectionWordsScreen({
                 <View style={styles.rowText}>
                   <Text style={styles.english}>{item.english}</Text>
                   <Text style={styles.russian}>{item.russian}</Text>
+                  <Text style={styles.status}>{statusLabel(item)}</Text>
                 </View>
                 <Text style={styles.chevronText}>›</Text>
               </Pressable>
@@ -236,6 +243,11 @@ function makeStyles(colors: Palette) {
       marginTop: 6,
       fontSize: 18,
       color: colors.text,
+    },
+    status: {
+      marginTop: 4,
+      fontSize: 14,
+      color: colors.textMuted,
     },
     chevronText: {
       marginLeft: spacing.sm,

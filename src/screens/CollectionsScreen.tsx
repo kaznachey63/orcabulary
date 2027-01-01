@@ -134,13 +134,26 @@ export function CollectionsScreen({
                 onPress={() => onOpenCollection(key)}
                 style={({ pressed }) => [styles.rowMain, pressed && styles.pressed]}
               >
-                <Text style={styles.rowTitle}>{t(`collections.groups.${key}`)}</Text>
-                <Text style={styles.rowSubtitle}>
-                  {t('collections.wordsProgress', {
-                    learned: stat.learned,
-                    total: stat.total,
-                  })}
+                <Text style={styles.rowTitle}>
+                  {t(`collections.groups.${key}`)} ({stat.total})
                 </Text>
+                <View style={styles.progressRow}>
+                  <View style={styles.progressBar}>
+                    <View
+                      style={[
+                        styles.progressFill,
+                        {
+                          width: `${stat.total > 0 ? Math.round((stat.learned / stat.total) * 100) : 0}%`,
+                        },
+                      ]}
+                    />
+                  </View>
+                  <Text style={styles.progressPercent}>
+                    {stat.total > 0
+                      ? `${Math.round((stat.learned / stat.total) * 100)}%`
+                      : '0%'}
+                  </Text>
+                </View>
               </Pressable>
               <Text style={styles.chevronText}>›</Text>
             </View>
@@ -236,10 +249,29 @@ function makeStyles(colors: Palette) {
       fontWeight: '500',
       color: colors.text,
     },
-    rowSubtitle: {
-      marginTop: 2,
+    progressRow: {
+      marginTop: 6,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+    },
+    progressBar: {
+      flex: 1,
+      height: 6,
+      borderRadius: 3,
+      backgroundColor: colors.segment,
+      overflow: 'hidden',
+    },
+    progressFill: {
+      height: '100%',
+      borderRadius: 3,
+      backgroundColor: colors.pink,
+    },
+    progressPercent: {
+      minWidth: 38,
       fontSize: 13,
       color: colors.textMuted,
+      textAlign: 'right',
     },
     chevronText: {
       fontSize: 24,

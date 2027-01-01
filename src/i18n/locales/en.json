@@ -28,7 +28,8 @@
     "reviewTitle": "Review ({{count}})",
     "noCollections": "No collections selected",
     "noCollectionsHint": "Go to Collections and choose collections to study.",
-    "openCollections": "Open collections"
+    "openCollections": "Open collections",
+    "openCollectionsShort": "Open"
   },
   "tabs": {
     "learn": "Learn",
@@ -108,13 +109,15 @@
     "progressSection": "Progress",
     "emptyLearned": "Go learn some words to meet them here!",
     "emptyLearning": "Go learn some words to see them here!",
-    "emptyCollection": "No words in this collection yet"
+    "emptyCollection": "No words in this collection yet",
+    "statusLearned": "learned",
+    "statusDifficult": "in progress",
+    "statusNew": "new"
   },
   "collections": {
     "selectedCount": "Selected: {{selected}} of {{total}}",
     "selectAll": "Select all",
     "clearAll": "Clear all",
-    "wordsProgress": "Learned {{learned}} of {{total}}",
     "groups": {
       "abstract": "Abstract ideas",
       "body": "Body",
