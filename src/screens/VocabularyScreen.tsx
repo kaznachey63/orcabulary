@@ -1,8 +1,9 @@
+import * as Speech from 'expo-speech';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  FlatList,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -12,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { BackIcon } from '../components/BackIcon';
+import { SpeakerIcon } from '../components/SpeakerIcon';
 import type { WordRecord } from '../domain/types';
 import type { VocabularyMode } from './HomeScreen';
 import type { LearningRepository } from '../storage/types';
@@ -36,6 +38,7 @@ export function VocabularyScreen({
   const insets = useSafeAreaInsets();
   const [words, setWords] = useState<WordRecord[]>([]);
   const [query, setQuery] = useState('');
+  const [selectedWord, setSelectedWord] = useState<WordRecord | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -51,8 +54,19 @@ export function VocabularyScreen({
     void load();
     return () => {
       cancelled = true;
+      void Speech.stop();
     };
   }, [repository]);
+
+  function speakWord(word: WordRecord): void {
+    void Speech.stop()
+      .then(() => {
+        Speech.speak(word.english, { language: 'en-US', rate: 0.9 });
+      })
+      .catch((error) => {
+        console.error('[VocabularyScreen] speech failed', error);
+      });
+  }
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -76,6 +90,60 @@ export function VocabularyScreen({
 
   const title =
     mode === 'learned' ? t('vocabulary.learnedTitle') : t('vocabulary.learningTitle');
+
+  if (selectedWord) {
+    return (
+      <View style={[styles.flex, { paddingTop: insets.top }]}>
+        <View style={styles.header}>
+          <Pressable
+            testID="word-detail-back-button"
+            accessibilityRole="button"
+            accessibilityLabel={t('study.back')}
+            hitSlop={12}
+            onPress={() => {
+              void Speech.stop();
+              setSelectedWord(null);
+            }}
+            style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
+          >
+            <BackIcon size={26} color={colors.pink} />
+          </Pressable>
+          <Text style={styles.headerTitle}>{t('study.cardView')}</Text>
+        </View>
+
+        <View style={styles.detailCard}>
+          <View style={styles.detailTop}>
+            <Text style={styles.detailEnglish} testID="detail-english">
+              {selectedWord.english}
+            </Text>
+            <Text style={styles.detailTranscription} testID="detail-transcription">
+              {selectedWord.transcription}
+            </Text>
+          </View>
+
+          <Pressable
+            testID="detail-audio-button"
+            accessibilityRole="button"
+            accessibilityLabel={t('study.audio')}
+            onPress={() => speakWord(selectedWord)}
+            style={({ pressed }) => [
+              styles.audioButton,
+              pressed && styles.audioButtonPressed,
+            ]}
+          >
+            <SpeakerIcon size={60} color={colors.white} />
+          </Pressable>
+
+          <View style={styles.detailBottom}>
+            <Text style={styles.detailRussian}>{selectedWord.russian}</Text>
+            <Text style={styles.detailPartOfSpeech}>
+              {t(`partOfSpeech.${selectedWord.partOfSpeech}`)}
+            </Text>
+          </View>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.flex, { paddingTop: insets.top }]}>
@@ -107,38 +175,44 @@ export function VocabularyScreen({
         />
       </View>
 
-      <View style={styles.listCard}>
-        <FlatList
-          data={visible}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.listContent}
-          keyboardShouldPersistTaps="handled"
-          ListEmptyComponent={
-            <Text style={styles.emptyText}>
-              {query.trim()
-                ? t('vocabulary.wordNotFound')
-                : mode === 'learned'
-                  ? t('vocabulary.emptyLearned')
-                  : t('vocabulary.emptyLearning')}
-            </Text>
-          }
-          renderItem={({ item, index }) => (
-            <View
-              style={[
-                styles.row,
-                index < visible.length - 1 && styles.rowDivider,
-              ]}
-            >
-              <View style={styles.rowText}>
-                <Text style={styles.english}>{item.english}</Text>
-                <Text style={styles.russian}>{item.russian}</Text>
-                <Text style={styles.status}>{statusLabel(item)}</Text>
-              </View>
-              <Text style={styles.chevronText}>›</Text>
-            </View>
-          )}
-        />
-      </View>
+      <ScrollView
+        style={styles.flex}
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+      >
+        {visible.length === 0 ? (
+          <Text style={styles.emptyText}>
+            {query.trim()
+              ? t('vocabulary.wordNotFound')
+              : mode === 'learned'
+                ? t('vocabulary.emptyLearned')
+                : t('vocabulary.emptyLearning')}
+          </Text>
+        ) : (
+          <View style={styles.listCard}>
+            {visible.map((item, index) => (
+              <Pressable
+                key={item.id}
+                testID={`vocabulary-item-${index}`}
+                accessibilityRole="button"
+                onPress={() => setSelectedWord(item)}
+                style={({ pressed }) => [
+                  styles.row,
+                  index < visible.length - 1 && styles.rowDivider,
+                  pressed && styles.rowPressed,
+                ]}
+              >
+                <View style={styles.rowText}>
+                  <Text style={styles.english}>{item.english}</Text>
+                  <Text style={styles.russian}>{item.russian}</Text>
+                  <Text style={styles.status}>{statusLabel(item)}</Text>
+                </View>
+                <Text style={styles.chevronText}>›</Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
+      </ScrollView>
     </View>
   );
 }
@@ -148,7 +222,7 @@ function SearchIcon({ size, color }: { size: number; color: string }) {
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Circle cx={11} cy={11} r={6.5} stroke={color} strokeWidth={1.8} />
       <Path
-        d="M16 16l4.5 4.5"
+        d="M16 16l5.5 5.5"
         stroke={color}
         strokeWidth={1.8}
         strokeLinecap="round"
@@ -203,16 +277,14 @@ function makeStyles(colors: Palette) {
       fontSize: 16,
       color: colors.text,
     },
+    scrollContent: {
+      paddingBottom: spacing.xl,
+    },
     listCard: {
-      flex: 1,
       marginHorizontal: spacing.md,
-      marginBottom: spacing.md,
       borderRadius: radius.card,
       backgroundColor: colors.card,
       overflow: 'hidden',
-    },
-    listContent: {
-      paddingBottom: spacing.md,
     },
     row: {
       flexDirection: 'row',
@@ -223,6 +295,9 @@ function makeStyles(colors: Palette) {
     rowDivider: {
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.segment,
+    },
+    rowPressed: {
+      backgroundColor: colors.buttonPressed,
     },
     rowText: {
       flex: 1,
@@ -248,10 +323,61 @@ function makeStyles(colors: Palette) {
       color: colors.textMuted,
     },
     emptyText: {
-      padding: spacing.lg,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.xl,
       fontSize: 16,
       color: colors.textMuted,
       textAlign: 'center',
+    },
+    detailCard: {
+      marginHorizontal: spacing.md,
+      borderRadius: radius.card,
+      backgroundColor: colors.card,
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingVertical: spacing.xl,
+      paddingHorizontal: spacing.md,
+    },
+    detailTop: {
+      alignItems: 'center',
+    },
+    detailEnglish: {
+      fontSize: 42,
+      fontWeight: '400',
+      color: colors.text,
+      textAlign: 'center',
+    },
+    detailTranscription: {
+      marginTop: spacing.xs,
+      fontSize: 22,
+      color: colors.textMuted,
+      textAlign: 'center',
+    },
+    audioButton: {
+      width: 92,
+      height: 92,
+      borderRadius: radius.circle,
+      backgroundColor: colors.pink,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    audioButtonPressed: {
+      backgroundColor: colors.pinkPressed,
+    },
+    detailBottom: {
+      alignItems: 'center',
+    },
+    detailRussian: {
+      fontSize: 42,
+      fontWeight: '400',
+      color: colors.text,
+      textAlign: 'center',
+    },
+    detailPartOfSpeech: {
+      marginTop: spacing.xs,
+      fontSize: 20,
+      color: colors.textMuted,
     },
   });
 }
