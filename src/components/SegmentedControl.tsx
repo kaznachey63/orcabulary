@@ -7,8 +7,10 @@ import type { ComponentType } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { NativeSyntheticEvent } from 'react-native';
 
-import { radius } from '../theme';
 import { useTheme } from '../themeContext';
+
+/** Согласовано с системным ползунком UISegmentedControl (прямоугольный, чуть скруглённые углы). */
+const TRACK_RADIUS = 8;
 
 const SystemSegmentedControl = NativeSegmentedControl as unknown as ComponentType<SegmentedControlProps>;
 
@@ -50,7 +52,7 @@ export function SegmentedControl<T extends string | number>({
     <View
       style={[
         styles.wrapper,
-        { backgroundColor: colors.button, borderRadius: radius.button },
+        { backgroundColor: colors.button, borderRadius: TRACK_RADIUS },
       ]}
     >
       <SystemSegmentedControl
@@ -77,6 +79,6 @@ const styles = StyleSheet.create({
   },
   control: {
     height: 40,
-    borderRadius: radius.button,
+    borderRadius: TRACK_RADIUS,
   },
 });

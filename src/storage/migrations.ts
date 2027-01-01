@@ -367,6 +367,18 @@ export const migrations: Migration[] = [
       `);
     },
   },
+  {
+    // Dev-режим: сброс прогресса перед проверкой формы трека сегмент-контролов и позиции кнопки (01.01.2027).
+    version: 30,
+    async up(db: SQLiteDatabase): Promise<void> {
+      await db.execAsync(`
+        DELETE FROM review_events;
+        DELETE FROM word_progress;
+        DELETE FROM repetition_session;
+        DELETE FROM daily_stats;
+      `);
+    },
+  },
 ];
 
 export function getSchemaVersion(): number {

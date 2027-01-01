@@ -34,8 +34,9 @@ function makeStyles(colors: Palette) {
     container: {
       flex: 1,
       alignItems: 'center',
-      justifyContent: 'center',
+      justifyContent: 'flex-end',
       paddingHorizontal: spacing.lg,
+      paddingBottom: '16%',
     },
     startButton: {
       width: '100%',
