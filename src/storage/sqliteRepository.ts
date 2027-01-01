@@ -2,6 +2,7 @@ import { randomUUID } from 'expo-crypto';
 import * as SQLite from 'expo-sqlite';
 
 import { dictionary } from '../data/dictionary';
+import { initialReviewDueAt, nextReviewAfterRemember } from '../domain/srs';
 import { DEFAULT_SETTINGS } from '../domain/types';
 import type {
   Answer,
@@ -28,6 +29,8 @@ interface WordRow {
   part_of_speech: string;
   status: string;
   difficult_at: number | null;
+  review_stage: number;
+  review_due_at: number | null;
 }
 
 interface IdRow {
@@ -108,7 +111,9 @@ export function createSqliteRepository(): LearningRepository {
       const rows = await database.getAllAsync<WordRow>(
         `SELECT w.id, w.key, w.semantic_group, w.english, w.transcription, w.russian, w.part_of_speech,
                 COALESCE(p.status, 'new') AS status,
-                p.difficult_at AS difficult_at
+                p.difficult_at AS difficult_at,
+                COALESCE(p.review_stage, 0) AS review_stage,
+                p.review_due_at AS review_due_at
          FROM words w
          LEFT JOIN word_progress p ON p.word_id = w.id
          ORDER BY w.position ASC`,
@@ -123,6 +128,8 @@ export function createSqliteRepository(): LearningRepository {
         partOfSpeech: row.part_of_speech as PartOfSpeech,
         status: row.status as WordRecord['status'],
         difficultAt: row.difficult_at,
+        reviewStage: row.review_stage,
+        reviewDueAt: row.review_due_at,
       }));
     },
 
@@ -139,31 +146,88 @@ export function createSqliteRepository(): LearningRepository {
     async recordAnswer(wordId: string, answer: Answer): Promise<void> {
       const database = await getDb();
       const now = Date.now();
+      const dueAt = initialReviewDueAt(now);
 
       await database.withTransactionAsync(async () => {
         if (answer === 'remember') {
           await database.runAsync(
-            `INSERT INTO word_progress (word_id, status, difficult_at, learned_at, updated_at)
-             VALUES (?, 'learned', NULL, ?, ?)
+            `INSERT INTO word_progress
+               (word_id, status, difficult_at, learned_at, updated_at, review_stage, review_due_at, last_reviewed_at)
+             VALUES (?, 'learned', NULL, ?, ?, 0, ?, ?)
              ON CONFLICT(word_id) DO UPDATE SET
                status = 'learned',
                difficult_at = NULL,
                learned_at = excluded.learned_at,
-               updated_at = excluded.updated_at`,
-            [wordId, now, now],
+               updated_at = excluded.updated_at,
+               review_stage = 0,
+               review_due_at = excluded.review_due_at,
+               last_reviewed_at = excluded.last_reviewed_at`,
+            [wordId, now, now, dueAt, now],
           );
         } else {
           await database.runAsync(
-            `INSERT INTO word_progress (word_id, status, difficult_at, learned_at, updated_at)
-             VALUES (?, 'difficult', ?, NULL, ?)
+            `INSERT INTO word_progress
+               (word_id, status, difficult_at, learned_at, updated_at, review_stage, review_due_at, last_reviewed_at)
+             VALUES (?, 'difficult', ?, NULL, ?, 0, NULL, NULL)
              ON CONFLICT(word_id) DO UPDATE SET
                status = 'difficult',
                difficult_at = CASE
                  WHEN word_progress.status = 'difficult' THEN word_progress.difficult_at
                  ELSE excluded.difficult_at
                END,
-               updated_at = excluded.updated_at`,
+               updated_at = excluded.updated_at,
+               review_stage = 0,
+               review_due_at = NULL`,
             [wordId, now, now],
+          );
+        }
+
+        await database.runAsync(
+          `INSERT INTO review_events (id, word_id, answer, created_at)
+           VALUES (?, ?, ?, ?)`,
+          [randomUUID(), wordId, answer, now],
+        );
+      });
+    },
+
+    async recordReviewAnswer(wordId: string, answer: Answer): Promise<void> {
+      const database = await getDb();
+      const now = Date.now();
+
+      await database.withTransactionAsync(async () => {
+        const row = await database.getFirstAsync<{ review_stage: number | null }>(
+          `SELECT review_stage FROM word_progress WHERE word_id = ?`,
+          [wordId],
+        );
+        if (answer === 'remember') {
+          const schedule = nextReviewAfterRemember(row?.review_stage ?? 0, now);
+          await database.runAsync(
+            `INSERT INTO word_progress
+               (word_id, status, difficult_at, learned_at, updated_at, review_stage, review_due_at, last_reviewed_at)
+             VALUES (?, 'learned', NULL, ?, ?, ?, ?, ?)
+             ON CONFLICT(word_id) DO UPDATE SET
+               status = 'learned',
+               difficult_at = NULL,
+               learned_at = COALESCE(word_progress.learned_at, excluded.learned_at),
+               updated_at = excluded.updated_at,
+               review_stage = excluded.review_stage,
+               review_due_at = excluded.review_due_at,
+               last_reviewed_at = excluded.last_reviewed_at`,
+            [wordId, now, now, schedule.stage, schedule.dueAt, now],
+          );
+        } else {
+          await database.runAsync(
+            `INSERT INTO word_progress
+               (word_id, status, difficult_at, learned_at, updated_at, review_stage, review_due_at, last_reviewed_at)
+             VALUES (?, 'difficult', ?, NULL, ?, 0, NULL, ?)
+             ON CONFLICT(word_id) DO UPDATE SET
+               status = 'difficult',
+               difficult_at = excluded.difficult_at,
+               updated_at = excluded.updated_at,
+               review_stage = 0,
+               review_due_at = NULL,
+               last_reviewed_at = excluded.last_reviewed_at`,
+            [wordId, now, now, now],
           );
         }
 
@@ -179,18 +243,23 @@ export function createSqliteRepository(): LearningRepository {
       if (wordIds.length === 0) return;
       const database = await getDb();
       const now = Date.now();
+      const dueAt = initialReviewDueAt(now);
 
       await database.withTransactionAsync(async () => {
         for (const wordId of wordIds) {
           await database.runAsync(
-            `INSERT INTO word_progress (word_id, status, difficult_at, learned_at, updated_at)
-             VALUES (?, 'learned', NULL, ?, ?)
+            `INSERT INTO word_progress
+               (word_id, status, difficult_at, learned_at, updated_at, review_stage, review_due_at, last_reviewed_at)
+             VALUES (?, 'learned', NULL, ?, ?, 0, ?, ?)
              ON CONFLICT(word_id) DO UPDATE SET
                status = 'learned',
                difficult_at = NULL,
                learned_at = excluded.learned_at,
-               updated_at = excluded.updated_at`,
-            [wordId, now, now],
+               updated_at = excluded.updated_at,
+               review_stage = 0,
+               review_due_at = excluded.review_due_at,
+               last_reviewed_at = excluded.last_reviewed_at`,
+            [wordId, now, now, dueAt, now],
           );
         }
       });
@@ -438,16 +507,25 @@ export function createSqliteRepository(): LearningRepository {
           ) {
             continue;
           }
+          const reviewDueAt =
+            typeof row.review_due_at === 'number'
+              ? row.review_due_at
+              : row.status === 'learned'
+                ? initialReviewDueAt()
+                : null;
           await database.runAsync(
             `INSERT OR REPLACE INTO word_progress
-               (word_id, status, difficult_at, learned_at, updated_at)
-             VALUES (?, ?, ?, ?, ?)`,
+               (word_id, status, difficult_at, learned_at, updated_at, review_stage, review_due_at, last_reviewed_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
             [
               row.word_id,
               row.status,
               typeof row.difficult_at === 'number' ? row.difficult_at : null,
               typeof row.learned_at === 'number' ? row.learned_at : null,
               row.updated_at,
+              typeof row.review_stage === 'number' ? row.review_stage : 0,
+              reviewDueAt,
+              typeof row.last_reviewed_at === 'number' ? row.last_reviewed_at : null,
             ],
           );
         }

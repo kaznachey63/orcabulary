@@ -23,6 +23,7 @@ import {
   pickNextWord,
 } from '../domain/learning';
 import { buildTranslationOptions, shuffle } from '../domain/quiz';
+import { applyReviewAnswer, dueReviewWords } from '../domain/srs';
 import { localDateKey } from '../domain/stats';
 import type {
   Answer,
@@ -395,6 +396,53 @@ export function StudyScreen({
     }, 500);
   }
 
+  const reviewWords = useMemo(
+    () => (words ? dueReviewWords(words) : []),
+    [words],
+  );
+  const reviewWord =
+    !repetition && !summary && reviewWords.length > 0
+      ? reviewWords[0]
+      : undefined;
+
+  async function handleReviewAnswer(answer: Answer): Promise<void> {
+    if (!reviewWord || !words || busy) return;
+    setBusy(true);
+
+    const difficultBefore = difficultIds.length;
+    const result = applyReviewAnswer({
+      words,
+      currentWordId: reviewWord.id,
+      answer,
+    });
+
+    try {
+      await repository.recordReviewAnswer(reviewWord.id, answer);
+    } catch (error) {
+      console.error('[StudyScreen] persist review answer failed', error);
+    }
+
+    void recordDailyCards(1);
+    void Speech.stop();
+
+    const nextDifficultIds = result.words
+      .filter((word) => word.status === 'difficult')
+      .sort((a, b) => (a.difficultAt ?? 0) - (b.difficultAt ?? 0))
+      .map((word) => word.id);
+    const reachedThreshold =
+      difficultBefore < repetitionSize &&
+      nextDifficultIds.length >= repetitionSize;
+
+    setWords(result.words);
+    setDifficultIds(nextDifficultIds);
+    setRevealed(false);
+    setBusy(false);
+
+    if (reachedThreshold) {
+      startMemorize(result.words);
+    }
+  }
+
   async function handleAnswer(answer: Answer): Promise<void> {
     if (!currentWord || !words || busy) return;
     setBusy(true);
@@ -600,7 +648,7 @@ export function StudyScreen({
           ? composeTask?.word
           : typeTask?.word
     : undefined;
-  const displayedWord = repetitionWord ?? currentWord;
+  const displayedWord = repetitionWord ?? reviewWord ?? currentWord;
 
   if (!displayedWord) {
     return (
@@ -632,7 +680,9 @@ export function StudyScreen({
         ? t('study.selectTranslation')
         : isMemorize
           ? t('study.memorizeTitle')
-          : t('study.newCard');
+          : reviewWord
+            ? t('study.reviewTitle', { count: reviewWords.length })
+            : t('study.newCard');
 
   const segments = repetition
     ? {
@@ -837,7 +887,11 @@ export function StudyScreen({
                   testID="remember-button"
                   accessibilityRole="button"
                   disabled={busy}
-                  onPress={() => void handleAnswer('remember')}
+                  onPress={() =>
+                    void (reviewWord
+                      ? handleReviewAnswer('remember')
+                      : handleAnswer('remember'))
+                  }
                   style={({ pressed }) => [
                     styles.answerButton,
                     (pressed || busy) && styles.grayButtonPressed,
@@ -851,7 +905,11 @@ export function StudyScreen({
                   testID="forget-button"
                   accessibilityRole="button"
                   disabled={busy}
-                  onPress={() => void handleAnswer('forget')}
+                  onPress={() =>
+                    void (reviewWord
+                      ? handleReviewAnswer('forget')
+                      : handleAnswer('forget'))
+                  }
                   style={({ pressed }) => [
                     styles.answerButton,
                     (pressed || busy) && styles.grayButtonPressed,

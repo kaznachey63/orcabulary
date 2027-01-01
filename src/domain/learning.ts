@@ -1,3 +1,4 @@
+import { initialReviewDueAt } from './srs';
 import { MAX_DIFFICULT_SLOTS } from './types';
 import type { Answer, WordRecord } from './types';
 
@@ -40,10 +41,17 @@ export function difficultWordIds(words: readonly WordRecord[]): string[] {
 export function markWordLearned(
   words: readonly WordRecord[],
   wordId: string,
+  now: number = Date.now(),
 ): WordRecord[] {
   return words.map((word) =>
     word.id === wordId
-      ? { ...word, status: 'learned', difficultAt: null }
+      ? {
+          ...word,
+          status: 'learned',
+          difficultAt: null,
+          reviewStage: 0,
+          reviewDueAt: initialReviewDueAt(now),
+        }
       : word,
   );
 }
@@ -59,7 +67,13 @@ export function markWordDifficult(
 ): WordRecord[] {
   return words.map((word) =>
     word.id === wordId && word.status !== 'difficult'
-      ? { ...word, status: 'difficult', difficultAt: now }
+      ? {
+          ...word,
+          status: 'difficult',
+          difficultAt: now,
+          reviewStage: 0,
+          reviewDueAt: null,
+        }
       : word,
   );
 }
@@ -68,10 +82,20 @@ export function markWordDifficult(
 export function markWordsLearned(
   words: readonly WordRecord[],
   wordIds: readonly string[],
+  now: number = Date.now(),
 ): WordRecord[] {
   const ids = new Set(wordIds);
+  const dueAt = initialReviewDueAt(now);
   return words.map((word) =>
-    ids.has(word.id) ? { ...word, status: 'learned', difficultAt: null } : word,
+    ids.has(word.id)
+      ? {
+          ...word,
+          status: 'learned',
+          difficultAt: null,
+          reviewStage: 0,
+          reviewDueAt: dueAt,
+        }
+      : word,
   );
 }
 
@@ -116,7 +140,7 @@ export function applyAnswer(params: {
 
   const updatedWords =
     answer === 'remember'
-      ? markWordLearned(words, currentWordId)
+      ? markWordLearned(words, currentWordId, now)
       : markWordDifficult(words, currentWordId, now);
 
   const difficultAfter = difficultWordIds(updatedWords);

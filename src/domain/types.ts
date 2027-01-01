@@ -32,6 +32,10 @@ export interface WordRecord extends DictionaryEntry {
   status: WordStatus;
   /** Время попадания в очередь «Не помню» (мс), если status = 'difficult'. */
   difficultAt: number | null;
+  /** Ступень интервального повторения (0 — первый интервал 1 день). */
+  reviewStage: number;
+  /** Когда слово снова нужно повторить (мс), null — не запланировано. */
+  reviewDueAt: number | null;
 }
 
 /** Запись текущего состояния прогресса слова. */
@@ -41,6 +45,9 @@ export interface WordProgress {
   difficultAt: number | null;
   learnedAt: number | null;
   updatedAt: number;
+  reviewStage: number;
+  reviewDueAt: number | null;
+  lastReviewedAt: number | null;
 }
 
 export type Answer = 'remember' | 'forget';

@@ -8,6 +8,8 @@ const words: WordRecord[] = dictionary.map((entry) => ({
   ...entry,
   status: 'new',
   difficultAt: null,
+  reviewStage: 0,
+  reviewDueAt: null,
 }));
 
 describe('dictionary semantic groups', () => {

@@ -451,6 +451,22 @@ export const migrations: Migration[] = [
       `);
     },
   },
+  {
+    // Интервальное повторение (01.01.2027): ступень и дата следующего повторения слова.
+    // Dev-сброс прогресса перед ручной проверкой.
+    version: 37,
+    async up(db: SQLiteDatabase): Promise<void> {
+      await db.execAsync(`
+        ALTER TABLE word_progress ADD COLUMN review_stage INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE word_progress ADD COLUMN review_due_at INTEGER;
+        ALTER TABLE word_progress ADD COLUMN last_reviewed_at INTEGER;
+        DELETE FROM review_events;
+        DELETE FROM word_progress;
+        DELETE FROM repetition_session;
+        DELETE FROM daily_stats;
+      `);
+    },
+  },
 ];
 
 export function getSchemaVersion(): number {

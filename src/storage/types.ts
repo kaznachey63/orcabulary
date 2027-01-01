@@ -13,8 +13,10 @@ export interface LearningRepository {
   getWords(): Promise<WordRecord[]>;
   /** id слов, ожидающих усиленной репетиции, в порядке попадания. */
   getDifficultWordIds(): Promise<string[]>;
-  /** Фиксирует ответ пользователя: обновляет прогресс слова и пишет событие в журнал. */
+  /** Фиксирует ответ на новой карточке: «Помню» → learned с повторением через 1 день. */
   recordAnswer(wordId: string, answer: Answer): Promise<void>;
+  /** Фиксирует ответ на карточке интервального повторения (сдвигает ступень интервала). */
+  recordReviewAnswer(wordId: string, answer: Answer): Promise<void>;
   /** Помечает слова выученными (например, после прохождения «Запоминания слова»). */
   markWordsLearned(wordIds: readonly string[]): Promise<void>;
   /** Журнал ответов (только на добавление). */

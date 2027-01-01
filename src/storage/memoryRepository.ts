@@ -1,4 +1,5 @@
 import { dictionary } from '../data/dictionary';
+import { initialReviewDueAt, nextReviewAfterRemember } from '../domain/srs';
 import { DEFAULT_SETTINGS } from '../domain/types';
 import type {
   Answer,
@@ -19,6 +20,8 @@ export function createMemoryRepository(
     ...entry,
     status: 'new',
     difficultAt: null,
+    reviewStage: 0,
+    reviewDueAt: null,
   })),
 ): LearningRepository {
   let words: WordRecord[] = entries.map((entry) => ({ ...entry }));
@@ -46,13 +49,58 @@ export function createMemoryRepository(
 
     async recordAnswer(wordId: string, answer: Answer): Promise<void> {
       const now = Date.now();
+      const dueAt = initialReviewDueAt(now);
       words = words.map((word) => {
         if (word.id !== wordId) return word;
         if (answer === 'remember') {
-          return { ...word, status: 'learned', difficultAt: null };
+          return {
+            ...word,
+            status: 'learned',
+            difficultAt: null,
+            reviewStage: 0,
+            reviewDueAt: dueAt,
+          };
         }
         if (word.status === 'difficult') return word;
-        return { ...word, status: 'difficult', difficultAt: now };
+        return {
+          ...word,
+          status: 'difficult',
+          difficultAt: now,
+          reviewStage: 0,
+          reviewDueAt: null,
+        };
+      });
+
+      eventCounter += 1;
+      events.push({
+        id: `mem-evt-${eventCounter}`,
+        wordId,
+        answer,
+        createdAt: now,
+      });
+    },
+
+    async recordReviewAnswer(wordId: string, answer: Answer): Promise<void> {
+      const now = Date.now();
+      words = words.map((word) => {
+        if (word.id !== wordId) return word;
+        if (answer === 'remember') {
+          const schedule = nextReviewAfterRemember(word.reviewStage, now);
+          return {
+            ...word,
+            status: 'learned',
+            difficultAt: null,
+            reviewStage: schedule.stage,
+            reviewDueAt: schedule.dueAt,
+          };
+        }
+        return {
+          ...word,
+          status: 'difficult',
+          difficultAt: now,
+          reviewStage: 0,
+          reviewDueAt: null,
+        };
       });
 
       eventCounter += 1;
@@ -66,9 +114,16 @@ export function createMemoryRepository(
 
     async markWordsLearned(wordIds: readonly string[]): Promise<void> {
       const ids = new Set(wordIds);
+      const dueAt = initialReviewDueAt();
       words = words.map((word) =>
         ids.has(word.id)
-          ? { ...word, status: 'learned', difficultAt: null }
+          ? {
+              ...word,
+              status: 'learned',
+              difficultAt: null,
+              reviewStage: 0,
+              reviewDueAt: dueAt,
+            }
           : word,
       );
     },
@@ -156,6 +211,9 @@ export function createMemoryRepository(
             difficult_at: word.difficultAt,
             learned_at: null,
             updated_at: Date.now(),
+            review_stage: word.reviewStage,
+            review_due_at: word.reviewDueAt,
+            last_reviewed_at: null,
           })),
         review_events: events.map((event) => ({
           id: event.id,
@@ -188,7 +246,13 @@ export function createMemoryRepository(
         throw new Error('INVALID_PROGRESS_FILE');
       }
       const data = parsed as {
-        word_progress?: { word_id?: unknown; status?: unknown; difficult_at?: unknown }[];
+        word_progress?: {
+          word_id?: unknown;
+          status?: unknown;
+          difficult_at?: unknown;
+          review_stage?: unknown;
+          review_due_at?: unknown;
+        }[];
         review_events?: { id?: unknown; word_id?: unknown; answer?: unknown; created_at?: unknown }[];
         daily_stats?: {
           date?: unknown;
@@ -219,14 +283,33 @@ export function createMemoryRepository(
             {
               status: row.status as WordRecord['status'],
               difficultAt: typeof row.difficult_at === 'number' ? row.difficult_at : null,
+              reviewStage: typeof row.review_stage === 'number' ? row.review_stage : 0,
+              reviewDueAt:
+                typeof row.review_due_at === 'number'
+                  ? row.review_due_at
+                  : row.status === 'learned'
+                    ? initialReviewDueAt()
+                    : null,
             },
           ]),
       );
       words = words.map((word) => {
         const progress = progressById.get(word.id);
         return progress
-          ? { ...word, status: progress.status, difficultAt: progress.difficultAt }
-          : { ...word, status: 'new', difficultAt: null };
+          ? {
+              ...word,
+              status: progress.status,
+              difficultAt: progress.difficultAt,
+              reviewStage: progress.reviewStage,
+              reviewDueAt: progress.reviewDueAt,
+            }
+          : {
+              ...word,
+              status: 'new',
+              difficultAt: null,
+              reviewStage: 0,
+              reviewDueAt: null,
+            };
       });
       void byId;
 
@@ -285,7 +368,13 @@ export function createMemoryRepository(
     },
 
     async resetProgress(): Promise<void> {
-      words = words.map((word) => ({ ...word, status: 'new', difficultAt: null }));
+      words = words.map((word) => ({
+        ...word,
+        status: 'new',
+        difficultAt: null,
+        reviewStage: 0,
+        reviewDueAt: null,
+      }));
       events.length = 0;
       dailyStats.clear();
       session = null;

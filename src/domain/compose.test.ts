@@ -16,6 +16,8 @@ const baseWords: WordRecord[] = dictionary.slice(0, 5).map((entry) => ({
   ...entry,
   status: 'difficult',
   difficultAt: 1,
+  reviewStage: 0,
+  reviewDueAt: null,
 }));
 
 function sequenceRandom(values: number[]): () => number {

@@ -17,6 +17,8 @@ const words: WordRecord[] = dictionary.slice(0, 7).map((entry) => ({
   ...entry,
   status: 'new',
   difficultAt: null,
+  reviewStage: 0,
+  reviewDueAt: null,
 }));
 
 function ids(list: readonly WordRecord[]): string[] {

@@ -24,7 +24,8 @@
     "backHome": "Back to home",
     "enhancedTitle": "Enhanced repetition",
     "enhancedMessage": "You've collected 5 words that are hard to remember.",
-    "ok": "OK"
+    "ok": "OK",
+    "reviewTitle": "Review ({{count}})"
   },
   "tabs": {
     "learn": "Learn",
