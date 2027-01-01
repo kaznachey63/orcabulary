@@ -212,8 +212,8 @@ function makeStyles(colors: Palette) {
       flex: 1,
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 2,
-      paddingVertical: spacing.xs,
+      gap: 1,
+      paddingVertical: 1,
     },
     label: {
       fontSize: 12,
