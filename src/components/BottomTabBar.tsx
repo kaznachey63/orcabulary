@@ -1,14 +1,7 @@
 import type { ReactElement } from 'react';
-import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  Animated,
-  PanResponder,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import type { LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -138,17 +131,17 @@ export function BottomTabBar({ active, onChange }: BottomTabBarProps) {
     {
       key: 'collections',
       label: t('tabs.collections'),
-      icon: (color) => <CollectionsIcon size={28} color={color} />,
+      icon: (color) => <CollectionsIcon size={30} color={color} />,
     },
     {
       key: 'learn',
       label: t('tabs.learn'),
-      icon: (color) => <LearnIcon size={28} color={color} />,
+      icon: (color) => <LearnIcon size={30} color={color} />,
     },
     {
       key: 'settings',
       label: t('tabs.settings'),
-      icon: (color) => <GearIcon size={28} color={color} />,
+      icon: (color) => <GearIcon size={30} color={color} />,
     },
   ];
 
@@ -179,7 +172,6 @@ export function BottomTabBar({ active, onChange }: BottomTabBarProps) {
               style={styles.tab}
             >
               {tab.icon(color)}
-              <Text style={[styles.label, { color }]}>{tab.label}</Text>
             </Pressable>
           );
         })}
@@ -224,13 +216,7 @@ function makeStyles(colors: Palette) {
       flex: 1,
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 1,
-      paddingTop: 4,
-      paddingBottom: 0,
-    },
-    label: {
-      fontSize: 12,
-      fontWeight: '500',
+      paddingVertical: 4,
     },
   });
 }

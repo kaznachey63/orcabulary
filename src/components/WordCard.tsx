@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path, Polygon } from 'react-native-svg';
 
 import type { WordRecord } from '../domain/types';
@@ -51,11 +51,7 @@ export function WordCard({
               {t('study.examples')}
             </Text>
           </View>
-          <ScrollView
-            style={styles.examplesScroll}
-            contentContainerStyle={styles.examplesContent}
-            showsVerticalScrollIndicator={false}
-          >
+          <View style={styles.examplesContent}>
             {word.examples.length === 0 ? (
               <Text style={styles.examplesEmpty}>{t('study.examplesEmpty')}</Text>
             ) : (
@@ -74,6 +70,7 @@ export function WordCard({
                           next[index] = true;
                           return next;
                         });
+                        onSpeakSentence(example.english);
                         return;
                       }
                       onSpeakSentence(example.english);
@@ -104,7 +101,7 @@ export function WordCard({
                 );
               })
             )}
-          </ScrollView>
+          </View>
         </View>
       ) : !revealed ? (
         <View style={styles.faceCenter}>
@@ -295,11 +292,7 @@ function makeStyles(colors: Palette) {
       fontWeight: '700',
       color: colors.text,
     },
-    examplesScroll: {
-      flex: 1,
-    },
     examplesContent: {
-      paddingBottom: spacing.md,
       gap: spacing.xl,
     },
     examplesEmpty: {
