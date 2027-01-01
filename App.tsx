@@ -14,6 +14,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import './src/i18n';
 import i18n from './src/i18n';
 import { BottomTabBar } from './src/components/BottomTabBar';
+import { DynamicIsland } from './src/components/DynamicIsland';
 import type { MainTab } from './src/components/BottomTabBar';
 import { localDateKey } from './src/domain/stats';
 import { DEFAULT_SETTINGS } from './src/domain/types';
@@ -318,6 +319,7 @@ export default function App() {
           <AppContent repository={repository} ready={ready} failed={failed} />
         </SettingsProvider>
       </ThemeProvider>
+      <DynamicIsland />
     </SafeAreaProvider>
   );
 }
