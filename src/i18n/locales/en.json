@@ -97,13 +97,12 @@
   "vocabulary": {
     "learnedTitle": "Learned words ({{count}})",
     "learningTitle": "Being learned now ({{count}})",
-    "learnedCount": "Words learned",
+    "learnedCount": "Learned words",
     "learningCount": "Being learned now",
     "searchLabel": "Search",
     "wordNotFound": "Word not found",
     "progressSection": "Progress",
     "emptyLearned": "Go learn some words to meet them here!",
-    "emptyLearning": "Go learn some words to see them here!",
-    "wordTitle": "Word"
+    "emptyLearning": "Go learn some words to see them here!"
   }
 }

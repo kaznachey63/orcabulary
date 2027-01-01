@@ -243,7 +243,7 @@ function makeStyles(colors: Palette) {
       color: colors.text,
     },
     russian: {
-      marginTop: 2,
+      marginTop: 6,
       fontSize: 18,
       color: colors.text,
     },

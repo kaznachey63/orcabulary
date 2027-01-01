@@ -97,13 +97,12 @@
   "vocabulary": {
     "learnedTitle": "Изученные слова ({{count}})",
     "learningTitle": "Сейчас изучаются ({{count}})",
-    "learnedCount": "Изучено слов",
+    "learnedCount": "Изученные слова",
     "learningCount": "Сейчас изучаются",
     "searchLabel": "Поиск",
     "wordNotFound": "Слово не найдено",
     "progressSection": "Прогресс",
     "emptyLearned": "Отправляйся учить слова, чтобы встретить их здесь!",
-    "emptyLearning": "Отправляйся учить слова, чтобы они появились здесь!",
-    "wordTitle": "Слово"
+    "emptyLearning": "Отправляйся учить слова, чтобы они появились здесь!"
   }
 }

@@ -192,6 +192,17 @@ export function SettingsScreen({
         />
       </View>
 
+      <View style={styles.singleGroup}>
+        <Row
+          label={t('settings.about')}
+          onPress={onOpenAbout}
+          testID="about-button"
+          chevron
+          divider={false}
+          styles={styles}
+        />
+      </View>
+
       <Text style={styles.sectionLabel}>{t('settings.resetSection')}</Text>
       <View style={styles.group}>
         <Row
@@ -218,16 +229,6 @@ export function SettingsScreen({
         />
       </View>
 
-      <View style={styles.singleGroup}>
-        <Row
-          label={t('settings.about')}
-          onPress={onOpenAbout}
-          testID="about-button"
-          chevron
-          divider={false}
-          styles={styles}
-        />
-      </View>
 
     </ScrollView>
   );

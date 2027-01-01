@@ -18,6 +18,7 @@ interface WordDetailScreenProps {
   onBack: () => void;
 }
 
+/** Просмотр карточки слова — точная копия экрана из итогов усиленной репетиции. */
 export function WordDetailScreen({
   repository,
   wordId,
@@ -58,7 +59,7 @@ export function WordDetailScreen({
   }
 
   return (
-    <View style={[styles.flex, { paddingTop: insets.top }]}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Pressable
           testID="word-detail-back-button"
@@ -69,42 +70,52 @@ export function WordDetailScreen({
             void Speech.stop();
             onBack();
           }}
-          style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
+          style={({ pressed }) => [styles.headerBack, pressed && styles.headerBackPressed]}
         >
           <BackIcon size={26} color={colors.pink} />
         </Pressable>
-        <Text style={styles.headerTitle}>{t('vocabulary.wordTitle')}</Text>
+        <Text style={styles.headerTitle}>{t('study.cardView')}</Text>
       </View>
 
       {word && (
-        <View style={styles.detailCard}>
-          <View style={styles.detailTop}>
-            <Text style={styles.detailEnglish} testID="detail-english">
-              {word.english}
-            </Text>
-            <Text style={styles.detailTranscription} testID="detail-transcription">
-              {word.transcription}
-            </Text>
-          </View>
+        <View style={styles.card}>
+          <View style={styles.revealedBody}>
+            <View style={styles.spacerLarge} />
 
-          <Pressable
-            testID="detail-audio-button"
-            accessibilityRole="button"
-            accessibilityLabel={t('study.audio')}
-            onPress={() => speakWord(word)}
-            style={({ pressed }) => [
-              styles.audioButton,
-              pressed && styles.audioButtonPressed,
-            ]}
-          >
-            <SpeakerIcon size={60} color={colors.white} />
-          </Pressable>
+            <View style={styles.revealedTop}>
+              <Text style={styles.englishWord} testID="detail-english">
+                {word.english}
+              </Text>
+              <Text style={styles.transcription} testID="detail-transcription">
+                {word.transcription}
+              </Text>
+            </View>
 
-          <View style={styles.detailBottom}>
-            <Text style={styles.detailRussian}>{word.russian}</Text>
-            <Text style={styles.detailPartOfSpeech}>
-              {t(`partOfSpeech.${word.partOfSpeech}`)}
-            </Text>
+            <View style={styles.spacerSmall} />
+
+            <Pressable
+              testID="detail-audio-button"
+              accessibilityRole="button"
+              accessibilityLabel={t('study.audio')}
+              onPress={() => speakWord(word)}
+              style={({ pressed }) => [
+                styles.audioButton,
+                pressed && styles.audioButtonPressed,
+              ]}
+            >
+              <SpeakerIcon size={60} color={colors.white} />
+            </Pressable>
+
+            <View style={styles.spacerSmall} />
+
+            <View style={styles.revealedBottom}>
+              <Text style={styles.russianWord}>{word.russian}</Text>
+              <Text style={styles.partOfSpeech}>
+                {t(`partOfSpeech.${word.partOfSpeech}`)}
+              </Text>
+            </View>
+
+            <View style={styles.spacerLarge} />
           </View>
         </View>
       )}
@@ -114,26 +125,27 @@ export function WordDetailScreen({
 
 function makeStyles(colors: Palette) {
   return StyleSheet.create({
-    flex: {
+    container: {
       flex: 1,
       backgroundColor: colors.background,
     },
     header: {
-      height: 44,
       alignItems: 'center',
       justifyContent: 'center',
+      height: 34,
       marginBottom: spacing.sm,
     },
-    backButton: {
+    headerBack: {
       position: 'absolute',
+      top: -5,
       left: spacing.sm,
       width: 44,
       height: 44,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    pressed: {
-      opacity: 0.6,
+    headerBackPressed: {
+      opacity: 0.5,
     },
     headerTitle: {
       fontSize: 18,
@@ -141,29 +153,54 @@ function makeStyles(colors: Palette) {
       color: colors.text,
       textAlign: 'center',
     },
-    detailCard: {
-      marginHorizontal: spacing.md,
-      marginBottom: spacing.md,
+    card: {
+      flex: 1,
+      marginHorizontal: spacing.sm,
+      marginBottom: spacing.sm,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.lg,
       borderRadius: radius.card,
       backgroundColor: colors.card,
+    },
+    revealedBody: {
       flex: 1,
       alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingVertical: spacing.xl,
-      paddingHorizontal: spacing.md,
     },
-    detailTop: {
+    revealedTop: {
       alignItems: 'center',
     },
-    detailEnglish: {
+    revealedBottom: {
+      alignItems: 'center',
+    },
+    spacerLarge: {
+      flex: 2,
+    },
+    spacerSmall: {
+      flex: 1,
+    },
+    englishWord: {
       fontSize: 42,
       fontWeight: '400',
       color: colors.text,
       textAlign: 'center',
     },
-    detailTranscription: {
+    russianWord: {
+      fontSize: 42,
+      fontWeight: '400',
+      color: colors.text,
+      textAlign: 'center',
+    },
+    transcription: {
       marginTop: spacing.xs,
       fontSize: 22,
+      fontWeight: '400',
+      color: colors.textMuted,
+      textAlign: 'center',
+    },
+    partOfSpeech: {
+      marginTop: spacing.xs,
+      fontSize: 20,
+      fontWeight: '400',
       color: colors.textMuted,
       textAlign: 'center',
     },
@@ -177,20 +214,6 @@ function makeStyles(colors: Palette) {
     },
     audioButtonPressed: {
       backgroundColor: colors.pinkPressed,
-    },
-    detailBottom: {
-      alignItems: 'center',
-    },
-    detailRussian: {
-      fontSize: 42,
-      fontWeight: '400',
-      color: colors.text,
-      textAlign: 'center',
-    },
-    detailPartOfSpeech: {
-      marginTop: spacing.xs,
-      fontSize: 20,
-      color: colors.textMuted,
     },
   });
 }
