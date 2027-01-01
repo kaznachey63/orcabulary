@@ -117,7 +117,9 @@ export function VocabularyScreen({
             <Text style={styles.emptyText}>
               {query.trim()
                 ? t('vocabulary.wordNotFound')
-                : t('vocabulary.empty')}
+                : mode === 'learned'
+                  ? t('vocabulary.emptyLearned')
+                  : t('vocabulary.emptyLearning')}
             </Text>
           }
           renderItem={({ item, index }) => (

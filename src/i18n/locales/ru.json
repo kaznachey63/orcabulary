@@ -104,8 +104,10 @@
     "statusLearned": "изучено",
     "statusDifficult": "нужно повторить",
     "statusNew": "новое",
-    "empty": "Пока что слова не найдены",
     "searchLabel": "Поиск",
-    "wordNotFound": "Слово не найдено"
+    "wordNotFound": "Слово не найдено",
+    "progressSection": "Прогресс",
+    "emptyLearned": "Отправляйся учить слова, чтобы встретить их здесь!",
+    "emptyLearning": "Отправляйся учить слова, чтобы они появились здесь!"
   }
 }

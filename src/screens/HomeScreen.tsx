@@ -111,6 +111,7 @@ export function HomeScreen({
           </Text>
         </View>
 
+        <Text style={styles.sectionLabel}>{t('vocabulary.progressSection')}</Text>
         <View style={styles.vocabularyCard}>
           <Pressable
             testID="vocabulary-learned-button"
@@ -188,8 +189,9 @@ function makeStyles(colors: Palette) {
       alignItems: 'center',
     },
     goalLabel: {
-      fontSize: 15,
-      color: colors.textMuted,
+      fontSize: 24,
+      fontWeight: '700',
+      color: colors.text,
     },
     progressText: {
       marginTop: spacing.sm,
@@ -255,7 +257,7 @@ function makeStyles(colors: Palette) {
       backgroundColor: colors.background,
     },
     vocabularyCard: {
-      marginTop: spacing.md,
+      marginTop: 0,
       borderRadius: radius.card,
       backgroundColor: colors.card,
       paddingHorizontal: spacing.md,

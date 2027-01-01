@@ -26,6 +26,7 @@ interface BottomTabBarProps {
 
 const TAB_ORDER: MainTab[] = ['learn', 'settings'];
 const TAB_PADDING = 3;
+const TAB_GAP = 16;
 
 export function BottomTabBar({ active, onChange }: BottomTabBarProps) {
   const { t } = useTranslation();
@@ -40,7 +41,11 @@ export function BottomTabBar({ active, onChange }: BottomTabBarProps) {
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
 
-  const tabWidth = trackWidth > 0 ? (trackWidth - TAB_PADDING * 2) / TAB_ORDER.length : 0;
+  const tabWidth =
+    trackWidth > 0
+      ? (trackWidth - TAB_PADDING * 2 - TAB_GAP * (TAB_ORDER.length - 1)) /
+        TAB_ORDER.length
+      : 0;
   const tabWidthRef = useRef(tabWidth);
   tabWidthRef.current = tabWidth;
 
@@ -50,7 +55,7 @@ export function BottomTabBar({ active, onChange }: BottomTabBarProps) {
   useEffect(() => {
     if (tabWidth <= 0) return;
     Animated.timing(translateX, {
-      toValue: activeIndex * tabWidth,
+      toValue: activeIndex * (tabWidth + TAB_GAP),
       duration: 200,
       useNativeDriver: true,
     }).start();
@@ -69,7 +74,7 @@ export function BottomTabBar({ active, onChange }: BottomTabBarProps) {
       Math.min(TAB_ORDER.length - 1, Math.round(start + dx / width)),
     );
     Animated.timing(translateX, {
-      toValue: target * width,
+      toValue: target * (width + TAB_GAP),
       duration: 180,
       useNativeDriver: true,
     }).start();
@@ -96,9 +101,12 @@ export function BottomTabBar({ active, onChange }: BottomTabBarProps) {
         const start = activeIndexRef.current;
         const clamped = Math.max(
           0,
-          Math.min(TAB_ORDER.length - 1, start + gesture.dx / width),
+          Math.min(
+            TAB_ORDER.length - 1,
+            start + gesture.dx / (width + TAB_GAP),
+          ),
         );
-        translateX.setValue(clamped * width);
+        translateX.setValue(clamped * (width + TAB_GAP));
       },
       onPanResponderRelease: (_event, gesture) => {
         settle(gesture.dx);
@@ -125,12 +133,12 @@ export function BottomTabBar({ active, onChange }: BottomTabBarProps) {
     {
       key: 'learn',
       label: t('tabs.learn'),
-      icon: (color) => <LearnIcon size={24} color={color} />,
+      icon: (color) => <LearnIcon size={28} color={color} />,
     },
     {
       key: 'settings',
       label: t('tabs.settings'),
-      icon: (color) => <GearIcon size={24} color={color} />,
+      icon: (color) => <GearIcon size={28} color={color} />,
     },
   ];
 
@@ -180,7 +188,8 @@ function makeStyles(colors: Palette) {
       flexDirection: 'row',
       alignSelf: 'center',
       width: '100%',
-      maxWidth: 300,
+      maxWidth: 320,
+      gap: TAB_GAP,
       padding: TAB_PADDING,
       borderRadius: 18,
     },
