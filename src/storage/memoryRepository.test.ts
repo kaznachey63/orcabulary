@@ -34,7 +34,7 @@ describe('settings and daily stats in memory repository', () => {
     const repo = createMemoryRepository();
     const defaults = await repo.getSettings();
     expect(defaults.repetitionSize).toBe(5);
-    expect(defaults.dailyGoal).toBe(15);
+    expect(defaults.dailyGoal).toBe(20);
     await repo.saveSettings({
       language: 'en',
       repetitionSize: 7,

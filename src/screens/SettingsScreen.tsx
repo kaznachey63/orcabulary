@@ -8,6 +8,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { SegmentedControl } from '../components/SegmentedControl';
 import {
   DAILY_GOAL_OPTIONS,
+  DEFAULT_SETTINGS,
   REPETITION_SIZE_OPTIONS,
   THEME_OPTIONS,
 } from '../domain/types';
@@ -100,39 +101,18 @@ export function SettingsScreen({
     ]);
   }
 
-  function handleAccountStub(): void {
-    Alert.alert(t('settings.account'), t('settings.accountStub'));
-  }
-
-  function handleDeleteAccount(): void {
-    Alert.alert(t('settings.deleteAccount'), t('settings.deleteAccountConfirm'), [
+  function handleResetSettings(): void {
+    Alert.alert(t('settings.resetSettings'), t('settings.resetSettingsConfirm'), [
       { text: t('settings.cancel'), style: 'cancel' },
       {
-        text: t('settings.delete'),
-        style: 'destructive',
-        onPress: () => {
-          Alert.alert(t('settings.deleteAccount'), t('settings.accountStub'));
-        },
+        text: t('settings.reset'),
+        onPress: () => onChangeSettings({ ...DEFAULT_SETTINGS }),
       },
     ]);
   }
 
   return (
     <ScrollView style={styles.flex} contentContainerStyle={styles.content}>
-      <Text style={styles.sectionLabel}>{t('settings.account')}</Text>
-      <View style={styles.group}>
-        <Text style={styles.accountEmail}>orcabulary@example.com</Text>
-        <View style={styles.divider} />
-        <Row
-          label={t('settings.signOut')}
-          onPress={handleAccountStub}
-          testID="sign-out-button"
-          divider={false}
-          styles={styles}
-        />
-      </View>
-      <Text style={styles.hint}>{t('settings.accountStub')}</Text>
-
       <Text style={styles.sectionLabel}>{t('settings.theme')}</Text>
       <SegmentedControl<ThemeMode>
         options={THEME_OPTIONS.map((mode) => ({
@@ -210,10 +190,9 @@ export function SettingsScreen({
 
       <View style={styles.singleGroup}>
         <Row
-          label={t('settings.deleteAccount')}
-          onPress={handleDeleteAccount}
-          testID="delete-account-button"
-          destructive
+          label={t('settings.resetSettings')}
+          onPress={handleResetSettings}
+          testID="reset-settings-button"
           divider={false}
           styles={styles}
         />
@@ -345,11 +324,6 @@ function makeStyles(colors: Palette) {
     divider: {
       height: 1,
       backgroundColor: colors.background,
-    },
-    accountEmail: {
-      paddingVertical: 14,
-      fontSize: 17,
-      color: colors.text,
     },
     rowButton: {
       flexDirection: 'row',

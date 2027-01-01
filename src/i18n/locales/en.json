@@ -36,12 +36,6 @@
   },
   "settings": {
     "title": "Settings",
-    "account": "Account",
-    "signOut": "Sign out",
-    "accountStub": "Account is not connected yet — this is a placeholder, sync will come later.",
-    "deleteAccount": "Delete account",
-    "deleteAccountConfirm": "Delete account? This action is irreversible.",
-    "delete": "Delete",
     "cancel": "Cancel",
     "reset": "Reset",
     "theme": "Theme",
@@ -72,7 +66,9 @@
     "aboutVersion": "{{year}} © Orcabulary v{{version}}",
     "privacyPolicy": "Privacy policy",
     "termsOfUse": "Terms of use",
-    "stub": "This section is under development."
+    "stub": "This section is under development.",
+    "resetSettings": "Reset settings to defaults",
+    "resetSettingsConfirm": "Restore default settings (Russian language, system theme, 5 repetition cards, daily goal 20)?"
   },
   "profile": {
     "todayGoal": "Today's goal",

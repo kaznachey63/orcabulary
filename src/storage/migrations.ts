@@ -467,6 +467,18 @@ export const migrations: Migration[] = [
       `);
     },
   },
+  {
+    // Dev-режим: сброс прогресса перед проверкой настроек (01.01.2027).
+    version: 38,
+    async up(db: SQLiteDatabase): Promise<void> {
+      await db.execAsync(`
+        DELETE FROM review_events;
+        DELETE FROM word_progress;
+        DELETE FROM repetition_session;
+        DELETE FROM daily_stats;
+      `);
+    },
+  },
 ];
 
 export function getSchemaVersion(): number {

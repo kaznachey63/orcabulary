@@ -74,7 +74,7 @@ export const DAILY_GOAL_OPTIONS = [5, 10, 15, 20, 30] as const;
 export const DEFAULT_SETTINGS: AppSettings = {
   language: 'ru',
   repetitionSize: 5,
-  dailyGoal: 15,
+  dailyGoal: 20,
   theme: 'system',
 };
 
