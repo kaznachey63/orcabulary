@@ -1,15 +1,7 @@
 import type { ReactElement } from 'react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  Animated,
-  PanResponder,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import type { LayoutChangeEvent } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GearIcon, LearnIcon } from './TabIcons';
@@ -24,16 +16,19 @@ interface BottomTabBarProps {
   onChange: (tab: MainTab) => void;
 }
 
-const TAB_ORDER: MainTab[] = ['learn', 'settings'];
-const TAB_PADDING = 3;
-const TAB_GAP = 16;
-const THUMB_INSET = 12;
-const THUMB_VERTICAL_INSET = -1;
-
 export function BottomTabBar({ active, onChange }: BottomTabBarProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const styles = useMemo(() => makeStyles(color{
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+  const insets = useSafeAreaInsets();
+
+  const tabs: { key: MainTab; label: string; icon: (color: string) => ReactElement }[] = [
+    {
+      key: 'learn',
+      label: t('tabs.learn'),
+      icon: (color) => <LearnIcon size={28} color={color} />,
+    },
+    {
       key: 'settings',
       label: t('tabs.settings'),
       icon: (color) => <GearIcon size={28} color={color} />,
