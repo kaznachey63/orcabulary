@@ -9,6 +9,7 @@ import { ComposeStage } from '../components/ComposeStage';
 import { ProgressSegments } from '../components/ProgressSegments';
 import { SpeakerIcon } from '../components/SpeakerIcon';
 import { TypeStage } from '../components/TypeStage';
+import { WordCard } from '../components/WordCard';
 import {
   completeComposeTask,
   createComposeState,
@@ -519,46 +520,14 @@ export function StudyScreen({
             <Text style={styles.headerTitle}>{t('study.cardView')}</Text>
           </View>
 
-          <View style={styles.card}>
-            <View style={styles.revealedBody}>
-              <View style={styles.spacerLarge} />
-
-              <View style={styles.revealedTop}>
-                <Text style={styles.englishWord} testID="detail-english">
-                  {detailWord.english}
-                </Text>
-                <Text style={styles.transcription} testID="detail-transcription">
-                  {detailWord.transcription}
-                </Text>
-              </View>
-
-              <View style={styles.spacerSmall} />
-
-              <Pressable
-                testID="detail-audio-button"
-                accessibilityRole="button"
-                accessibilityLabel={t('study.audio')}
-                onPress={() => speakWord(detailWord)}
-                style={({ pressed }) => [
-                  styles.audioButton,
-                  pressed && styles.audioButtonPressed,
-                ]}
-              >
-                <SpeakerIcon size={60} color={colors.white} />
-              </Pressable>
-
-              <View style={styles.spacerSmall} />
-
-              <View style={styles.revealedBottom}>
-                <Text style={styles.russianWord}>{detailWord.russian}</Text>
-                <Text style={styles.partOfSpeech}>
-                  {t(`partOfSpeech.${detailWord.partOfSpeech}`)}
-                </Text>
-              </View>
-
-              <View style={styles.spacerLarge} />
-            </View>
-          </View>
+          <View style={[styles.segments, styles.segmentsPlaceholder]} />
+          <WordCard
+            word={detailWord}
+            partOfSpeechLabel={t(`partOfSpeech.${detailWord.partOfSpeech}`)}
+            revealed
+            testIDPrefix="detail"
+            onSpeak={speakWord}
+          />
         </View>
       );
     }
@@ -733,21 +702,25 @@ export function StudyScreen({
         <ProgressSegments filled={segments.filled} total={segments.total} />
       </View>
 
-      <View style={styles.card}>
-        {isType && typeTask ? (
+      {isType && typeTask ? (
+        <View style={styles.card}>
           <TypeStage
             taskId={typeTask.id}
             word={typeTask.word}
             onSolved={handleTypeSolved}
           />
-        ) : isCompose && composeTask ? (
+        </View>
+      ) : isCompose && composeTask ? (
+        <View style={styles.card}>
           <ComposeStage
             key={composeTask.id}
             word={composeTask.word}
             onSpeak={() => speakWord(composeTask.word)}
             onSolved={handleComposeSolved}
           />
-        ) : isQuiz && repetition ? (
+        </View>
+      ) : isQuiz && repetition ? (
+        <View style={styles.card}>
           <View style={styles.quizBody}>
             <View style={styles.spacerLarge} />
 
@@ -809,55 +782,16 @@ export function StudyScreen({
               })}
             </View>
           </View>
-        ) : !cardRevealed ? (
-          <View style={styles.faceCenter}>
-            <Text style={styles.russianWord} testID="card-russian">
-              {displayedWord.russian}
-            </Text>
-            <Text style={styles.partOfSpeech}>{partOfSpeech}</Text>
-          </View>
-        ) : (
-          <View style={styles.revealedBody}>
-            <View style={styles.spacerLarge} />
-
-            <View style={styles.revealedTop}>
-              <Text style={styles.englishWord} testID="card-english">
-                {displayedWord.english}
-              </Text>
-              <Text style={styles.transcription} testID="card-transcription">
-                {displayedWord.transcription}
-              </Text>
-            </View>
-
-            <View style={styles.spacerSmall} />
-
-            <Pressable
-              testID="audio-button"
-              accessibilityRole="button"
-              accessibilityLabel={t('study.audio')}
-              onPress={() => speakWord(displayedWord)}
-              style={({ pressed }) => [
-                styles.audioButton,
-                pressed && styles.audioButtonPressed,
-              ]}
-            >
-              <SpeakerIcon size={60} color={colors.white} />
-            </Pressable>
-
-            <View style={styles.spacerSmall} />
-
-            <View style={styles.revealedBottom}>
-              <Text style={styles.russianWord}>{displayedWord.russian}</Text>
-              <Text style={styles.partOfSpeech}>{partOfSpeech}</Text>
-            </View>
-
-            <View style={styles.spacerLarge} />
-          </View>
-        )}
-
-        {!isQuiz && !isCompose && !isType && (
-          <View style={styles.actions}>
-            {isMemorize ? (
+        </View>
+      ) : (
+        <WordCard
+          word={displayedWord}
+          partOfSpeechLabel={partOfSpeech}
+          revealed={cardRevealed}
+          testIDPrefix="card"
+          onSpeak={speakWord}
+          actions={
+            isMemorize ? (
               <Pressable
                 testID="continue-button"
                 accessibilityRole="button"
@@ -920,10 +854,10 @@ export function StudyScreen({
                   </Text>
                 </Pressable>
               </View>
-            )}
-          </View>
-        )}
-      </View>
+            )
+          }
+        />
+      )}
     </View>
   );
 }
@@ -966,6 +900,9 @@ function makeStyles(colors: Palette) {
   },
   segments: {
     marginBottom: spacing.sm,
+  },
+  segmentsPlaceholder: {
+    height: 6,
   },
   card: {
     flex: 1,
