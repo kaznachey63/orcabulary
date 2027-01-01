@@ -1,5 +1,16 @@
 # План: управление OpenCode + проверка iOS-приложения
 
+> ## ⚠️ АКТУАЛЬНЫЙ ПУТЬ (на 03.01.2027)
+>
+> **StosVPN уже не проблема** — старое утверждение «готового IPA нет» УСТАРЕЛО.
+> - **StosVPN есть в App Store** (id6744003051): ставится как обычное приложение, IPA/кабель не нужны.
+> - Запасной путь: готовый `.ipa` в GitHub Releases (`github.com/SideStore/StosVPN/releases`) + сборка в `.github/workflows/build.yml`.
+> - WireGuard официально deprecated — всё на StosVPN.
+>
+> **Маршрут (бесплатно):** SideStore → StosVPN → `.ipa` из GitHub Actions → GitHub Releases → обновления в SideStore.
+> Подпись бесплатного Apple ID живёт **7 дней** — раз в неделю открыть StosVPN + SideStore.
+> Критично только это; остальное — разовая установочная возня.
+
 > Контекст: Илья, 27.12.2026. Файл — чтобы не повторять одно и то же.
 > Стек: приложение мобильное, ориентировано на iOS (iOS 18), пишется через OpenCode.
 
@@ -71,5 +82,6 @@
 
 ## 6. Открытые вопросы
 
-- Где взять готовый **IPA для StosVPN** (релиза нет; сборка в Xcode или источник SideStore/дискорд).
-- Чем собирать `.ipa` без Mac (какой стек: React Native? Capacitor?) — уточнить следующим шагом.
+- ~~Где взять готовый **IPA для StosVPN**~~ — ✅ закрыт 03.01.2027: App Store (id6744003051) + Releases в репо.
+- Чем собирать `.ipa` без Mac — решено: **GitHub Actions** (macOS-раннер) + `npx expo prebuild`.
+   Путь: Expo-проект → `expo prebuild --platform ios` → `xcodebuild` → `.ipa` → GitHub Releases.
