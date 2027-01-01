@@ -254,6 +254,16 @@ export function StudyScreen({
       });
   }
 
+  function speakSentence(english: string): void {
+    void Speech.stop()
+      .then(() => {
+        Speech.speak(english, { language: 'en-US', rate: 0.9 });
+      })
+      .catch((error) => {
+        console.error('[StudyScreen] speech failed', error);
+      });
+  }
+
   function persistSession(
     stage: RepetitionStage,
     order: readonly WordRecord[],
@@ -573,6 +583,7 @@ export function StudyScreen({
             revealed
             testIDPrefix="detail"
             onSpeak={speakWord}
+            onSpeakSentence={speakSentence}
           />
         </View>
       );
@@ -827,6 +838,7 @@ export function StudyScreen({
           revealed={cardRevealed}
           testIDPrefix="card"
           onSpeak={speakWord}
+          onSpeakSentence={speakSentence}
           actions={
             isMemorize ? (
               <Pressable

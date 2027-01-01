@@ -13,6 +13,11 @@ export type PartOfSpeech =
  * `id` — UUID (стабильный идентификатор для связей и синхронизации).
  * `key` — естественный ключ для обновления словаря (например, `en:obligation`); у пользовательских слов может быть null.
  */
+export interface WordExample {
+  russian: string;
+  english: string;
+}
+
 export interface DictionaryEntry {
   id: string;
   key: string | null;
@@ -22,6 +27,8 @@ export interface DictionaryEntry {
   transcription: string;
   russian: string;
   partOfSpeech: PartOfSpeech;
+  /** Примеры употребления (русский + английский). */
+  examples: WordExample[];
 }
 
 /** Состояние обучения слова у пользователя. */

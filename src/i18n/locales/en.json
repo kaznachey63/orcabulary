@@ -30,7 +30,9 @@
     "noCollectionsHint": "Go to Collections and choose collections to study.",
     "openCollections": "Open collections",
     "openCollectionsShort": "Open",
-    "allDoneMessage": "There are no more words to study in the selected collections. You can choose other collections."
+    "allDoneMessage": "There are no more words to study in the selected collections. You can choose other collections.",
+    "examples": "Usage examples",
+    "examplesEmpty": "No examples yet"
   },
   "tabs": {
     "learn": "Learn",

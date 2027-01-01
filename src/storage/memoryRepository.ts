@@ -19,6 +19,7 @@ import type { LearningRepository } from './types';
 export function createMemoryRepository(
   entries: readonly WordRecord[] = dictionary.map((entry) => ({
     ...entry,
+    examples: [...(entry.examples ?? [])],
     status: 'new',
     difficultAt: null,
     reviewStage: 0,
@@ -377,6 +378,7 @@ export function createMemoryRepository(
     async resetProgress(): Promise<void> {
       words = words.map((word) => ({
         ...word,
+        examples: [...dictionary.find((entry) => entry.id === word.id)?.examples ?? word.examples],
         status: 'new',
         difficultAt: null,
         reviewStage: 0,

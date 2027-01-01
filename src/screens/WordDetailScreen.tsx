@@ -58,6 +58,16 @@ export function WordDetailScreen({
       });
   }
 
+  function speakSentence(english: string): void {
+    void Speech.stop()
+      .then(() => {
+        Speech.speak(english, { language: 'en-US', rate: 0.9 });
+      })
+      .catch((error) => {
+        console.error('[WordDetailScreen] speech failed', error);
+      });
+  }
+
   return (
     <View
       style={[
@@ -94,6 +104,7 @@ export function WordDetailScreen({
           revealed
           testIDPrefix="detail"
           onSpeak={speakWord}
+          onSpeakSentence={speakSentence}
         />
       )}
     </View>

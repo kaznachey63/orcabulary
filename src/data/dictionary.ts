@@ -1,6 +1,8 @@
-import type { DictionaryEntry, PartOfSpeech } from '../domain/types';
+import type { DictionaryEntry, WordExample } from '../domain/types';
 
-const RAW_DICTIONARY: DictionaryEntry[] = [
+type DictionaryEntryWithoutExamples = Omit<DictionaryEntry, 'examples'>;
+
+const RAW_DICTIONARY: DictionaryEntryWithoutExamples[] = [
   { id: 'b84a6319-9563-441d-914a-f7fb5287bda4', key: 'en:obligation', group: 'abstract', english: 'obligation', transcription: '/ˌɒblɪˈɡeɪʃn/', russian: 'обязательство', partOfSpeech: 'noun' },
   { id: '7749015c-33c1-472d-80a2-ff68dba9eb63', key: 'en:straight', group: 'movement', english: 'straight', transcription: '/streɪt/', russian: 'прямо', partOfSpeech: 'adverb' },
   { id: '6acd71c8-a14e-4123-890b-c958ea5071e2', key: 'en:yard', group: 'home', english: 'yard', transcription: '/jɑːd/', russian: 'двор', partOfSpeech: 'noun' },
@@ -103,4 +105,512 @@ const RAW_DICTIONARY: DictionaryEntry[] = [
   { id: 'c9a57b20-58a4-4c41-bc81-2ebb3bc9e39d', key: 'en:old', group: 'quality', english: 'old', transcription: '/əʊld/', russian: 'старый', partOfSpeech: 'adjective' },
 ];
 
-export const dictionary: DictionaryEntry[] = RAW_DICTIONARY.map((entry) => ({ ...entry }));
+const EXAMPLES: Record<string, WordExample[]> = {
+  'en:obligation': [
+    { russian: 'У меня есть обязательство перед семьёй.', english: 'I have an obligation to my family.' },
+    { russian: 'Он чувствует себя обязанным помочь.', english: 'He feels an obligation to help.' },
+    { russian: 'Договор накладывает на нас обязательства.', english: 'The contract places obligations on us.' },
+  ],
+  'en:straight': [
+    { russian: 'Идите прямо до угла.', english: 'Go straight to the corner.' },
+    { russian: 'Он рассказал мне всё прямо.', english: 'He told me everything straight.' },
+    { russian: 'Дорога идёт прямо через лес.', english: 'The road runs straight through the forest.' },
+  ],
+  'en:yard': [
+    { russian: 'Дети играют во дворе.', english: 'The children are playing in the yard.' },
+    { russian: 'Собака бегает по двору.', english: 'The dog runs around the yard.' },
+    { russian: 'Во дворе растёт большое дерево.', english: 'A big tree grows in the yard.' },
+  ],
+  'en:word': [
+    { russian: 'Я не знаю этого слова.', english: 'I do not know this word.' },
+    { russian: 'Скажи мне одно слово.', english: 'Say one word to me.' },
+    { russian: 'Он не сказал ни слова.', english: 'He did not say a single word.' },
+  ],
+  'en:house': [
+    { russian: 'Наш дом стоит на углу.', english: 'Our house is on the corner.' },
+    { russian: 'Он купил новый дом.', english: 'He bought a new house.' },
+    { russian: 'В доме было тихо.', english: 'The house was quiet.' },
+  ],
+  'en:water': [
+    { russian: 'Я пью воду каждый день.', english: 'I drink water every day.' },
+    { russian: 'Вода в реке очень холодная.', english: 'The water in the river is very cold.' },
+    { russian: 'Принеси мне стакан воды.', english: 'Bring me a glass of water.' },
+  ],
+  'en:book': [
+    { russian: 'Я читаю интересную книгу.', english: 'I am reading an interesting book.' },
+    { russian: 'Эта книга лежит на столе.', english: 'This book is on the table.' },
+    { russian: 'Он написал книгу о море.', english: 'He wrote a book about the sea.' },
+  ],
+  'en:friend': [
+    { russian: 'Мой друг живёт рядом.', english: 'My friend lives nearby.' },
+    { russian: 'Она мой лучший друг.', english: 'She is my best friend.' },
+    { russian: 'Я пойду в кино с друзьями.', english: 'I will go to the cinema with friends.' },
+  ],
+  'en:time': [
+    { russian: 'У меня нет времени.', english: 'I have no time.' },
+    { russian: 'Который час?', english: 'What time is it?' },
+    { russian: 'Время летит быстро.', english: 'Time flies fast.' },
+  ],
+  'en:day': [
+    { russian: 'Какой сегодня день?', english: 'What day is it today?' },
+    { russian: 'Мы весь день были дома.', english: 'We were at home all day.' },
+    { russian: 'Это был долгий день.', english: 'It was a long day.' },
+  ],
+  'en:night': [
+    { russian: 'Ночь была тихой и тёплой.', english: 'The night was quiet and warm.' },
+    { russian: 'Он работает ночью.', english: 'He works at night.' },
+    { russian: 'Спокойной ночи!', english: 'Good night!' },
+  ],
+  'en:morning': [
+    { russian: 'Доброе утро!', english: 'Good morning!' },
+    { russian: 'Я занимаюсь спортом каждое утро.', english: 'I exercise every morning.' },
+    { russian: 'Утром было прохладно.', english: 'It was cool in the morning.' },
+  ],
+  'en:evening': [
+    { russian: 'Добрый вечер!', english: 'Good evening!' },
+    { russian: 'Вечером мы гуляли в парке.', english: 'In the evening we walked in the park.' },
+    { russian: 'Мы встретимся завтра вечером.', english: 'We will meet tomorrow evening.' },
+  ],
+  'en:food': [
+    { russian: 'Я люблю итальянскую еду.', english: 'I love Italian food.' },
+    { russian: 'Вкусная еда — залог хорошего настроения.', english: 'Good food makes you feel good.' },
+    { russian: 'Нам нужно купить еды.', english: 'We need to buy some food.' },
+  ],
+  'en:bread': [
+    { russian: 'Купи свежий хлеб в магазине.', english: 'Buy fresh bread at the shop.' },
+    { russian: 'Я люблю хлеб с маслом.', english: 'I like bread with butter.' },
+    { russian: 'Хлеб лежит на столе.', english: 'The bread is on the table.' },
+  ],
+  'en:milk': [
+    { russian: 'Я пью молоко на завтрак.', english: 'I drink milk for breakfast.' },
+    { russian: 'В чашке есть молоко.', english: 'There is some milk in the cup.' },
+    { russian: 'Купи литр молока.', english: 'Buy a litre of milk.' },
+  ],
+  'en:apple': [
+    { russian: 'Это красное яблоко очень сладкое.', english: 'This red apple is very sweet.' },
+    { russian: 'Она съела яблоко на обед.', english: 'She ate an apple for lunch.' },
+    { russian: 'В корзине лежат яблоки.', english: 'There are apples in the basket.' },
+  ],
+  'en:tree': [
+    { russian: 'Под деревом прохладно.', english: 'It is cool under the tree.' },
+    { russian: 'У дома растёт старая яблоня.', english: 'An old apple tree grows by the house.' },
+    { russian: 'Дети забрались на дерево.', english: 'The children climbed the tree.' },
+  ],
+  'en:flower': [
+    { russian: 'В саду растёт красивый цветок.', english: 'A beautiful flower grows in the garden.' },
+    { russian: 'Она подарила мне цветы.', english: 'She gave me flowers.' },
+    { russian: 'Этот цветок пахнет приятно.', english: 'This flower smells nice.' },
+  ],
+  'en:city': [
+    { russian: 'Этот город очень большой.', english: 'This city is very big.' },
+    { russian: 'Я живу в городе.', english: 'I live in the city.' },
+    { russian: 'Мы поехали в центр города.', english: 'We went to the city centre.' },
+  ],
+  'en:country': [
+    { russian: 'Какая страна вам нравится?', english: 'Which country do you like?' },
+    { russian: 'Он приехал из другой страны.', english: 'He came from another country.' },
+    { russian: 'Я хочу объехать всю страну.', english: 'I want to travel around the country.' },
+  ],
+  'en:road': [
+    { russian: 'Дорога была длинной и пыльной.', english: 'The road was long and dusty.' },
+    { russian: 'Они строят новую дорогу.', english: 'They are building a new road.' },
+    { russian: 'Машина ехала по дороге.', english: 'The car drove along the road.' },
+  ],
+  'en:car': [
+    { russian: 'У нас новая машина.', english: 'We have a new car.' },
+    { russian: 'Машина стоит у дома.', english: 'The car is parked by the house.' },
+    { russian: 'Он ведёт машину очень осторожно.', english: 'He drives the car very carefully.' },
+  ],
+  'en:train': [
+    { russian: 'Поезд отходит в семь часов.', english: 'The train leaves at seven.' },
+    { russian: 'Мы ехали на поезде всю ночь.', english: 'We travelled by train all night.' },
+    { russian: 'Этот поезд идёт в Москву.', english: 'This train goes to Moscow.' },
+  ],
+  'en:plane': [
+    { russian: 'Самолёт взлетает через час.', english: 'The plane takes off in an hour.' },
+    { russian: 'Мы летим на самолёте в Париж.', english: 'We are flying to Paris by plane.' },
+    { russian: 'Я боюсь летать на самолёте.', english: 'I am afraid of flying on a plane.' },
+  ],
+  'en:door': [
+    { russian: 'Пожалуйста, закрой дверь.', english: 'Please close the door.' },
+    { russian: 'Кто-то стоит у двери.', english: 'Someone is standing at the door.' },
+    { russian: 'Дверь была открыта.', english: 'The door was open.' },
+  ],
+  'en:window': [
+    { russian: 'Открой окно, здесь душно.', english: 'Open the window, it is stuffy here.' },
+    { russian: 'Я смотрю в окно.', english: 'I am looking out of the window.' },
+    { russian: 'Окно выходит в сад.', english: 'The window looks out on the garden.' },
+  ],
+  'en:table': [
+    { russian: 'Книга лежит на столе.', english: 'The book is on the table.' },
+    { russian: 'Мы сели за стол.', english: 'We sat down at the table.' },
+    { russian: 'На столе стоит ваза.', english: 'There is a vase on the table.' },
+  ],
+  'en:chair': [
+    { russian: 'Сядь на стул.', english: 'Sit down on the chair.' },
+    { russian: 'Стул стоит у стены.', english: 'The chair is by the wall.' },
+    { russian: 'Этот стул очень удобный.', english: 'This chair is very comfortable.' },
+  ],
+  'en:bed': [
+    { russian: 'Я ложусь спать в десять.', english: 'I go to bed at ten.' },
+    { russian: 'Кровать стоит у окна.', english: 'The bed is by the window.' },
+    { russian: 'Он лежит в постели.', english: 'He is lying in bed.' },
+  ],
+  'en:mother': [
+    { russian: 'Моя мама очень добрая.', english: 'My mother is very kind.' },
+    { russian: 'Мама готовит ужин.', english: 'Mother is cooking dinner.' },
+    { russian: 'Я звоню маме каждый день.', english: 'I call my mother every day.' },
+  ],
+  'en:father': [
+    { russian: 'Мой отец работает инженером.', english: 'My father works as an engineer.' },
+    { russian: 'Отец научил меня плавать.', english: 'My father taught me to swim.' },
+    { russian: 'Он похож на отца.', english: 'He looks like his father.' },
+  ],
+  'en:brother': [
+    { russian: 'Мой брат старше меня.', english: 'My brother is older than me.' },
+    { russian: 'У меня два брата.', english: 'I have two brothers.' },
+    { russian: 'Мы с братом играем в футбол.', english: 'My brother and I play football.' },
+  ],
+  'en:sister': [
+    { russian: 'Моя сестра учится в университете.', english: 'My sister studies at university.' },
+    { russian: 'У неё есть младшая сестра.', english: 'She has a younger sister.' },
+    { russian: 'Мы с сестрой очень близки.', english: 'My sister and I are very close.' },
+  ],
+  'en:child': [
+    { russian: 'Ребёнок играет в песочнице.', english: 'The child is playing in the sandbox.' },
+    { russian: 'У них трое детей.', english: 'They have three children.' },
+    { russian: 'Он был счастливым ребёнком.', english: 'He was a happy child.' },
+  ],
+  'en:family': [
+    { russian: 'У нас большая и дружная семья.', english: 'We have a big friendly family.' },
+    { russian: 'Вся семья собралась за столом.', english: 'The whole family gathered at the table.' },
+    { russian: 'Он заботится о своей семье.', english: 'He takes care of his family.' },
+  ],
+  'en:work': [
+    { russian: 'Я люблю свою работу.', english: 'I love my work.' },
+    { russian: 'Он работает в банке.', english: 'He works at a bank.' },
+    { russian: 'Нам нужно много работать.', english: 'We need to work a lot.' },
+  ],
+  'en:school': [
+    { russian: 'Дети идут в школу.', english: 'The children are going to school.' },
+    { russian: 'Наша школа находится рядом.', english: 'Our school is nearby.' },
+    { russian: 'Я скучаю по школе.', english: 'I miss school.' },
+  ],
+  'en:teacher': [
+    { russian: 'Наш учитель очень строгий.', english: 'Our teacher is very strict.' },
+    { russian: 'Учительница объяснила нам правило.', english: 'The teacher explained the rule to us.' },
+    { russian: 'Я хочу стать учителем.', english: 'I want to become a teacher.' },
+  ],
+  'en:student': [
+    { russian: 'Он студент университета.', english: 'He is a university student.' },
+    { russian: 'Студенты готовятся к экзаменам.', english: 'The students are preparing for exams.' },
+    { russian: 'Лучший студент получил стипендию.', english: 'The best student got a scholarship.' },
+  ],
+  'en:doctor': [
+    { russian: 'Врач осмотрел пациента.', english: 'The doctor examined the patient.' },
+    { russian: 'Мне нужно записаться к врачу.', english: 'I need to make an appointment with a doctor.' },
+    { russian: 'Она работает врачом.', english: 'She works as a doctor.' },
+  ],
+  'en:money': [
+    { russian: 'У меня нет денег.', english: 'I have no money.' },
+    { russian: 'Он заработал много денег.', english: 'He earned a lot of money.' },
+    { russian: 'Деньги лежат на столе.', english: 'The money is on the table.' },
+  ],
+  'en:question': [
+    { russian: 'Можно задать вопрос?', english: 'May I ask a question?' },
+    { russian: 'Это очень сложный вопрос.', english: 'This is a very difficult question.' },
+    { russian: 'Он не ответил на мой вопрос.', english: 'He did not answer my question.' },
+  ],
+  'en:answer': [
+    { russian: 'Я не знаю ответа.', english: 'I do not know the answer.' },
+    { russian: 'Ответ был простым.', english: 'The answer was simple.' },
+    { russian: 'Правильный ответ — три.', english: 'The correct answer is three.' },
+  ],
+  'en:idea': [
+    { russian: 'Это отличная идея!', english: 'That is a great idea!' },
+    { russian: 'У меня есть идея.', english: 'I have an idea.' },
+    { russian: 'Он поделился своей идеей.', english: 'He shared his idea.' },
+  ],
+  'en:story': [
+    { russian: 'Она рассказала мне интересную историю.', english: 'She told me an interesting story.' },
+    { russian: 'История этого города очень богата.', english: 'The history of this city is very rich.' },
+    { russian: 'Читай мне историю на ночь.', english: 'Read me a story at bedtime.' },
+  ],
+  'en:world': [
+    { russian: 'Путешествия меняют наш мир.', english: 'Travel changes our world.' },
+    { russian: 'Он объехал весь мир.', english: 'He travelled around the whole world.' },
+    { russian: 'Это лучший город в мире.', english: 'This is the best city in the world.' },
+  ],
+  'en:hand': [
+    { russian: 'Дай мне свою руку.', english: 'Give me your hand.' },
+    { russian: 'Он поднял руку.', english: 'He raised his hand.' },
+    { russian: 'Она держит сумку в руке.', english: 'She is holding a bag in her hand.' },
+  ],
+  'en:head': [
+    { russian: 'У меня болит голова.', english: 'My head hurts.' },
+    { russian: 'Он кивнул головой.', english: 'He nodded his head.' },
+    { russian: 'Не поворачивай голову.', english: 'Do not turn your head.' },
+  ],
+  'en:eye': [
+    { russian: 'У неё красивые глаза.', english: 'She has beautiful eyes.' },
+    { russian: 'У меня болит глаз.', english: 'My eye hurts.' },
+    { russian: 'Закрой глаза и отдохни.', english: 'Close your eyes and rest.' },
+  ],
+  'en:heart': [
+    { russian: 'У него доброе сердце.', english: 'He has a kind heart.' },
+    { russian: 'Сердце бьётся быстро.', english: 'The heart beats fast.' },
+    { russian: 'Она разбила мне сердце.', english: 'She broke my heart.' },
+  ],
+  'en:voice': [
+    { russian: 'У неё приятный голос.', english: 'She has a pleasant voice.' },
+    { russian: 'Говори громче, я не слышу твой голос.', english: 'Speak louder, I cannot hear your voice.' },
+    { russian: 'Он узнал её голос.', english: 'He recognised her voice.' },
+  ],
+  'en:light': [
+    { russian: 'Зажги свет, здесь темно.', english: 'Turn on the light, it is dark here.' },
+    { russian: 'В комнате много света.', english: 'There is a lot of light in the room.' },
+    { russian: 'Солнце даёт нам свет.', english: 'The sun gives us light.' },
+  ],
+  'en:sun': [
+    { russian: 'Солнце ярко светит.', english: 'The sun is shining brightly.' },
+    { russian: 'Солнце садится за горы.', english: 'The sun sets behind the mountains.' },
+    { russian: 'Летом солнце очень жаркое.', english: 'The sun is very hot in summer.' },
+  ],
+  'en:moon': [
+    { russian: 'Луна светит в окно.', english: 'The moon is shining through the window.' },
+    { russian: 'Сегодня полная луна.', english: 'The moon is full tonight.' },
+    { russian: 'Мы смотрели на луну.', english: 'We looked at the moon.' },
+  ],
+  'en:star': [
+    { russian: 'На небе появилась первая звезда.', english: 'The first star appeared in the sky.' },
+    { russian: 'Ночью звёзды очень яркие.', english: 'The stars are very bright at night.' },
+    { russian: 'Он мечтает стать звездой.', english: 'He dreams of becoming a star.' },
+  ],
+  'en:sky': [
+    { russian: 'Небо сегодня ясное.', english: 'The sky is clear today.' },
+    { russian: 'Птица летит в небе.', english: 'A bird is flying in the sky.' },
+    { russian: 'Посмотри на небо!', english: 'Look at the sky!' },
+  ],
+  'en:sea': [
+    { russian: 'Летом мы едем на море.', english: 'In summer we go to the sea.' },
+    { russian: 'Море было спокойным.', english: 'The sea was calm.' },
+    { russian: 'Он смотрел на море.', english: 'He looked at the sea.' },
+  ],
+  'en:river': [
+    { russian: 'Через город течёт река.', english: 'A river flows through the city.' },
+    { russian: 'Мы купались в реке.', english: 'We swam in the river.' },
+    { russian: 'Река здесь очень широкая.', english: 'The river is very wide here.' },
+  ],
+  'en:mountain': [
+    { russian: 'Мы поднялись на гору.', english: 'We climbed the mountain.' },
+    { russian: 'Горы покрыты снегом.', english: 'The mountains are covered with snow.' },
+    { russian: 'В горах очень красиво.', english: 'It is very beautiful in the mountains.' },
+  ],
+  'en:wind': [
+    { russian: 'Сегодня сильный ветер.', english: 'The wind is strong today.' },
+    { russian: 'Ветер дует с моря.', english: 'The wind blows from the sea.' },
+    { russian: 'Ветер сорвал шляпу.', english: 'The wind blew my hat off.' },
+  ],
+  'en:rain': [
+    { russian: 'Идёт дождь.', english: 'It is raining.' },
+    { russian: 'Возьми зонт, будет дождь.', english: 'Take an umbrella, it will rain.' },
+    { russian: 'После дождя стало свежо.', english: 'It got fresh after the rain.' },
+  ],
+  'en:snow': [
+    { russian: 'Зимой выпадает снег.', english: 'Snow falls in winter.' },
+    { russian: 'Дети играют в снегу.', english: 'The children are playing in the snow.' },
+    { russian: 'Снег тает на солнце.', english: 'The snow is melting in the sun.' },
+  ],
+  'en:fire': [
+    { russian: 'Мы сидели у огня.', english: 'We sat by the fire.' },
+    { russian: 'Огонь был очень горячим.', english: 'The fire was very hot.' },
+    { russian: 'Пожарные потушили огонь.', english: 'The firefighters put out the fire.' },
+  ],
+  'en:letter': [
+    { russian: 'Я получил письмо от друга.', english: 'I received a letter from a friend.' },
+    { russian: 'Она написала длинное письмо.', english: 'She wrote a long letter.' },
+    { russian: 'Буква «А» — первая в алфавите.', english: 'The letter A is the first in the alphabet.' },
+  ],
+  'en:number': [
+    { russian: 'Назови своё любимое число.', english: 'Say your favourite number.' },
+    { russian: 'Это большое число.', english: 'This is a big number.' },
+    { russian: 'Я записал номер телефона.', english: 'I wrote down the phone number.' },
+  ],
+  'en:color': [
+    { russian: 'Какой твой любимый цвет?', english: 'What is your favourite colour?' },
+    { russian: 'Этот цвет мне не идёт.', english: 'This colour does not suit me.' },
+    { russian: 'Дом покрасили в синий цвет.', english: 'The house was painted blue.' },
+  ],
+  'en:music': [
+    { russian: 'Я люблю слушать музыку.', english: 'I like listening to music.' },
+    { russian: 'Эта музыка очень красивая.', english: 'This music is very beautiful.' },
+    { russian: 'Он пишет музыку с детства.', english: 'He has been writing music since childhood.' },
+  ],
+  'en:song': [
+    { russian: 'Эта песня мне нравится.', english: 'I like this song.' },
+    { russian: 'Она поёт песню на английском.', english: 'She is singing a song in English.' },
+    { russian: 'Какая твоя любимая песня?', english: 'What is your favourite song?' },
+  ],
+  'en:game': [
+    { russian: 'Давай сыграем в игру.', english: 'Let us play a game.' },
+    { russian: 'Эта игра очень интересная.', english: 'This game is very interesting.' },
+    { russian: 'Он играет в компьютерные игры.', english: 'He plays computer games.' },
+  ],
+  'en:gift': [
+    { russian: 'Этот подарок для тебя.', english: 'This gift is for you.' },
+    { russian: 'Она получила подарок на день рождения.', english: 'She got a gift for her birthday.' },
+    { russian: 'Он сделал мне приятный подарок.', english: 'He gave me a nice gift.' },
+  ],
+  'en:smile': [
+    { russian: 'У неё красивая улыбка.', english: 'She has a beautiful smile.' },
+    { russian: 'Он улыбнулся мне.', english: 'He smiled at me.' },
+    { russian: 'Улыбка не сходила с его лица.', english: 'A smile did not leave his face.' },
+  ],
+  'en:dream': [
+    { russian: 'Мне приснился странный сон.', english: 'I had a strange dream.' },
+    { russian: 'У неё есть мечта.', english: 'She has a dream.' },
+    { russian: 'Моя мечта — путешествовать.', english: 'My dream is to travel.' },
+  ],
+  'en:hope': [
+    { russian: 'У меня есть надежда.', english: 'I have hope.' },
+    { russian: 'Я надеюсь на лучшее.', english: 'I hope for the best.' },
+    { russian: 'Не теряй надежду.', english: 'Do not lose hope.' },
+  ],
+  'en:love': [
+    { russian: 'Я люблю свою семью.', english: 'I love my family.' },
+    { russian: 'Любовь — сильное чувство.', english: 'Love is a strong feeling.' },
+    { russian: 'Он признался ей в любви.', english: 'He declared his love to her.' },
+  ],
+  'en:help': [
+    { russian: 'Мне нужна помощь.', english: 'I need help.' },
+    { russian: 'Он помог мне вчера.', english: 'He helped me yesterday.' },
+    { russian: 'Спасибо за помощь!', english: 'Thank you for your help!' },
+  ],
+  'en:go': [
+    { russian: 'Я иду в школу.', english: 'I am going to school.' },
+    { russian: 'Пойдём в кино?', english: 'Shall we go to the cinema?' },
+    { russian: 'Он ушёл домой.', english: 'He went home.' },
+  ],
+  'en:come': [
+    { russian: 'Приходи ко мне в гости.', english: 'Come and visit me.' },
+    { russian: 'Он приехал вчера.', english: 'He came yesterday.' },
+    { russian: 'Иди сюда!', english: 'Come here!' },
+  ],
+  'en:see': [
+    { russian: 'Я вижу море из окна.', english: 'I can see the sea from the window.' },
+    { russian: 'Ты видишь эту птицу?', english: 'Do you see that bird?' },
+    { russian: 'До встречи! Увидимся завтра.', english: 'See you tomorrow!' },
+  ],
+  'en:hear': [
+    { russian: 'Я слышу музыку.', english: 'I can hear music.' },
+    { russian: 'Ты меня слышишь?', english: 'Can you hear me?' },
+    { russian: 'Он плохо слышит.', english: 'He hears poorly.' },
+  ],
+  'en:speak': [
+    { russian: 'Ты говоришь по-английски?', english: 'Do you speak English?' },
+    { russian: 'Он говорит очень быстро.', english: 'He speaks very fast.' },
+    { russian: 'Говори громче, я не слышу.', english: 'Speak louder, I cannot hear you.' },
+  ],
+  'en:read': [
+    { russian: 'Я читаю книгу перед сном.', english: 'I read a book before bed.' },
+    { russian: 'Она читает газету по утрам.', english: 'She reads the newspaper in the morning.' },
+    { russian: 'Прочитай это вслух.', english: 'Read this aloud.' },
+  ],
+  'en:write': [
+    { russian: 'Я пишу письмо другу.', english: 'I am writing a letter to a friend.' },
+    { russian: 'Она красиво пишет.', english: 'She writes beautifully.' },
+    { russian: 'Напиши мне своё имя.', english: 'Write your name for me.' },
+  ],
+  'en:eat': [
+    { russian: 'Я хочу есть.', english: 'I want to eat.' },
+    { russian: 'Мы едим дома каждый вечер.', english: 'We eat at home every evening.' },
+    { russian: 'Не ешь так быстро.', english: 'Do not eat so fast.' },
+  ],
+  'en:drink': [
+    { russian: 'Я пью кофе по утрам.', english: 'I drink coffee in the morning.' },
+    { russian: 'Ты хочешь пить?', english: 'Are you thirsty? (want to drink?)' },
+    { russian: 'Он не пьёт алкоголь.', english: 'He does not drink alcohol.' },
+  ],
+  'en:sleep': [
+    { russian: 'Я ложусь спать в одиннадцать.', english: 'I go to sleep at eleven.' },
+    { russian: 'Ребёнок уже спит.', english: 'The child is sleeping.' },
+    { russian: 'Мне нужно выспаться.', english: 'I need to sleep enough.' },
+  ],
+  'en:run': [
+    { russian: 'Я бегаю по утрам.', english: 'I run in the morning.' },
+    { russian: 'Он бежит к автобусу.', english: 'He is running to the bus.' },
+    { russian: 'Не бегай по дому!', english: 'Do not run around the house!' },
+  ],
+  'en:walk': [
+    { russian: 'Мы гуляем в парке.', english: 'We are walking in the park.' },
+    { russian: 'Я хожу пешком на работу.', english: 'I walk to work.' },
+    { russian: 'Он медленно идёт по улице.', english: 'He is walking slowly down the street.' },
+  ],
+  'en:think': [
+    { russian: 'Я думаю о поездке.', english: 'I am thinking about the trip.' },
+    { russian: 'Что ты думаешь об этом?', english: 'What do you think about it?' },
+    { russian: 'Он думает, что прав.', english: 'He thinks he is right.' },
+  ],
+  'en:know': [
+    { russian: 'Я знаю этого человека.', english: 'I know this person.' },
+    { russian: 'Ты знаешь ответ?', english: 'Do you know the answer?' },
+    { russian: 'Я не знаю, что делать.', english: 'I do not know what to do.' },
+  ],
+  'en:learn': [
+    { russian: 'Я учу английский язык.', english: 'I am learning English.' },
+    { russian: 'Она учится играть на гитаре.', english: 'She is learning to play the guitar.' },
+    { russian: 'Мы учим новые слова каждый день.', english: 'We learn new words every day.' },
+  ],
+  'en:live': [
+    { russian: 'Я живу в Москве.', english: 'I live in Moscow.' },
+    { russian: 'Он живёт один.', english: 'He lives alone.' },
+    { russian: 'Они живут счастливо.', english: 'They live happily.' },
+  ],
+  'en:give': [
+    { russian: 'Дай мне ручку, пожалуйста.', english: 'Give me a pen, please.' },
+    { russian: 'Она подарила мне книгу.', english: 'She gave me a book.' },
+    { russian: 'Дай мне немного времени.', english: 'Give me some time.' },
+  ],
+  'en:take': [
+    { russian: 'Возьми зонт, идёт дождь.', english: 'Take an umbrella, it is raining.' },
+    { russian: 'Я взял такси до вокзала.', english: 'I took a taxi to the station.' },
+    { russian: 'Он взял книгу с полки.', english: 'He took the book from the shelf.' },
+  ],
+  'en:big': [
+    { russian: 'Этот дом очень большой.', english: 'This house is very big.' },
+    { russian: 'У него большая семья.', english: 'He has a big family.' },
+    { russian: 'Это была большая ошибка.', english: 'It was a big mistake.' },
+  ],
+  'en:small': [
+    { russian: 'У нас маленькая квартира.', english: 'We have a small flat.' },
+    { russian: 'Этот котёнок ещё очень маленький.', english: 'This kitten is still very small.' },
+    { russian: 'Дай мне маленький кусочек.', english: 'Give me a small piece.' },
+  ],
+  'en:good': [
+    { russian: 'Это очень хорошая идея.', english: 'That is a very good idea.' },
+    { russian: 'У тебя хороший вкус.', english: 'You have good taste.' },
+    { russian: 'Погода сегодня хорошая.', english: 'The weather is good today.' },
+  ],
+  'en:bad': [
+    { russian: 'Это плохая привычка.', english: 'It is a bad habit.' },
+    { russian: 'У него плохое настроение.', english: 'He is in a bad mood.' },
+    { russian: 'Вчера была плохая погода.', english: 'The weather was bad yesterday.' },
+  ],
+  'en:new': [
+    { russian: 'У меня новая машина.', english: 'I have a new car.' },
+    { russian: 'Это новая книга.', english: 'This is a new book.' },
+    { russian: 'Он нашёл новую работу.', english: 'He found a new job.' },
+  ],
+  'en:old': [
+    { russian: 'Это очень старый дом.', english: 'This is a very old house.' },
+    { russian: 'Мой дедушка уже старый.', english: 'My grandfather is already old.' },
+    { russian: 'Старый друг лучше новых двух.', english: 'An old friend is better than two new ones.' },
+  ],
+};
+
+export type { WordExample };
+
+export const dictionary: DictionaryEntry[] = RAW_DICTIONARY.map((entry) => ({
+  ...entry,
+  examples: EXAMPLES[entry.key ?? ''] ?? [],
+}));

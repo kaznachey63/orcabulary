@@ -2,6 +2,7 @@ import { randomUUID } from 'expo-crypto';
 import * as SQLite from 'expo-sqlite';
 
 import { dictionary } from '../data/dictionary';
+import type { WordExample } from '../domain/types';
 import { normalizeSelectedCollections } from '../domain/collections';
 import { initialReviewDueAt, nextReviewAfterRemember } from '../domain/srs';
 import { DEFAULT_SETTINGS } from '../domain/types';
@@ -21,6 +22,7 @@ import { runMigrations } from './migrations';
 const DB_NAME = 'orcabulary.db';
 
 interface WordRow {
+  examples: string | null;
   id: string;
   key: string | null;
   semantic_group: string;
@@ -62,6 +64,25 @@ interface DailyStatsRow {
   goal_alert_shown: number;
 }
 
+function parseExamples(raw: string | null): WordExample[] {
+  if (!raw) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (item): item is { russian: string; english: string } =>
+          typeof item === 'object' &&
+          item !== null &&
+          typeof (item as { russian?: unknown }).russian === 'string' &&
+          typeof (item as { english?: unknown }).english === 'string',
+      )
+      .map((item) => ({ russian: item.russian, english: item.english }));
+  } catch {
+    return [];
+  }
+}
+
 export function createSqliteRepository(): LearningRepository {
   let db: SQLite.SQLiteDatabase | null = null;
 
@@ -83,15 +104,16 @@ export function createSqliteRepository(): LearningRepository {
       await database.withTransactionAsync(async () => {
         for (const [index, entry] of dictionary.entries()) {
           await database.runAsync(
-            `INSERT INTO words (id, key, position, semantic_group, english, transcription, russian, part_of_speech)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            `INSERT INTO words (id, key, position, semantic_group, english, transcription, russian, part_of_speech, examples)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
              ON CONFLICT(key) DO UPDATE SET
                position = excluded.position,
                semantic_group = excluded.semantic_group,
                english = excluded.english,
                transcription = excluded.transcription,
                russian = excluded.russian,
-               part_of_speech = excluded.part_of_speech`,
+               part_of_speech = excluded.part_of_speech,
+               examples = excluded.examples`,
             [
               entry.id,
               entry.key,
@@ -101,6 +123,7 @@ export function createSqliteRepository(): LearningRepository {
               entry.transcription,
               entry.russian,
               entry.partOfSpeech,
+              JSON.stringify(entry.examples),
             ],
           );
         }
@@ -110,7 +133,7 @@ export function createSqliteRepository(): LearningRepository {
     async getWords(): Promise<WordRecord[]> {
       const database = await getDb();
       const rows = await database.getAllAsync<WordRow>(
-        `SELECT w.id, w.key, w.semantic_group, w.english, w.transcription, w.russian, w.part_of_speech,
+        `SELECT w.examples, w.id, w.key, w.semantic_group, w.english, w.transcription, w.russian, w.part_of_speech,
                 COALESCE(p.status, 'new') AS status,
                 p.difficult_at AS difficult_at,
                 COALESCE(p.review_stage, 0) AS review_stage,
@@ -127,6 +150,7 @@ export function createSqliteRepository(): LearningRepository {
         transcription: row.transcription,
         russian: row.russian,
         partOfSpeech: row.part_of_speech as PartOfSpeech,
+        examples: parseExamples(row.examples),
         status: row.status as WordRecord['status'],
         difficultAt: row.difficult_at,
         reviewStage: row.review_stage,

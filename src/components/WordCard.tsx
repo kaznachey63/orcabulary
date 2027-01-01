@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
 import type { WordRecord } from '../domain/types';
 import { radius, spacing } from '../theme';
@@ -16,6 +17,7 @@ interface WordCardProps {
   /** Префикс testID: `card` для изучения, `detail` для просмотра. */
   testIDPrefix: 'card' | 'detail';
   onSpeak: (word: WordRecord) => void;
+  onSpeakSentence: (englishSentence: string) => void;
   /** Кнопки внизу карточки. Если не передать — место под них сохраняется пустым. */
   actions?: ReactNode;
 }
@@ -30,16 +32,54 @@ export function WordCard({
   revealed,
   testIDPrefix,
   onSpeak,
+  onSpeakSentence,
   actions,
 }: WordCardProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
+  const [showExamples, setShowExamples] = useState(false);
   const testID = (name: string): string => `${testIDPrefix}-${name}`;
 
   return (
     <View style={styles.card}>
-      {!revealed ? (
+      {showExamples ? (
+        <View style={styles.examplesBody}>
+          <View style={styles.examplesHeader}>
+            <Text style={styles.examplesTitle} testID={testID('examples-title')}>
+              {t('study.examples')}
+            </Text>
+          </View>
+          <ScrollView
+            style={styles.examplesScroll}
+            contentContainerStyle={styles.examplesContent}
+            showsVerticalScrollIndicator={false}
+          >
+            {word.examples.length === 0 ? (
+              <Text style={styles.examplesEmpty}>{t('study.examplesEmpty')}</Text>
+            ) : (
+              word.examples.map((example, index) => (
+                <Pressable
+                  key={index}
+                  testID={testID(`example-${index}`)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('study.audio')}
+                  onPress={() => onSpeakSentence(example.english)}
+                  style={({ pressed }) => [styles.exampleRow, pressed && styles.examplePressed]}
+                >
+                  <View style={styles.exampleSpeaker}>
+                    <SpeakerIcon size={20} color={colors.pink} />
+                  </View>
+                  <View style={styles.exampleText}>
+                    <Text style={styles.exampleEnglish}>{example.english}</Text>
+                    <Text style={styles.exampleRussian}>{example.russian}</Text>
+                  </View>
+                </Pressable>
+              ))
+            )}
+          </ScrollView>
+        </View>
+      ) : !revealed ? (
         <View style={styles.faceCenter}>
           <Text style={styles.russianWord} testID={testID('russian')}>
             {word.russian}
@@ -84,6 +124,28 @@ export function WordCard({
           <View style={styles.spacerLarge} />
         </View>
       )}
+
+      <Pressable
+        testID={testID('info-button')}
+        accessibilityRole="button"
+        accessibilityLabel={t('study.examples')}
+        hitSlop={8}
+        onPress={() => setShowExamples((value) => !value)}
+        style={({ pressed }) => [styles.infoButton, pressed && styles.infoButtonPressed]}
+      >
+        {showExamples ? (
+          <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
+            <Path
+              d="M6 6l12 12M18 6L6 18"
+              stroke={colors.text}
+              strokeWidth={2.2}
+              strokeLinecap="round"
+            />
+          </Svg>
+        ) : (
+          <Text style={styles.infoText}>i</Text>
+        )}
+      </Pressable>
 
       {actions !== undefined ? (
         <View style={styles.actions}>{actions}</View>
@@ -162,6 +224,77 @@ function makeStyles(colors: Palette) {
     },
     audioButtonPressed: {
       backgroundColor: colors.pinkPressed,
+    },
+    infoButton: {
+      position: 'absolute',
+      top: spacing.md,
+      right: spacing.md,
+      width: 32,
+      height: 32,
+      borderRadius: radius.circle,
+      backgroundColor: colors.button,
+      alignItems: 'center',
+      justifyContent: 'center',
+      zIndex: 2,
+    },
+    infoButtonPressed: {
+      backgroundColor: colors.buttonPressed,
+    },
+    infoText: {
+      fontSize: 17,
+      fontWeight: '700',
+      color: colors.text,
+    },
+    examplesBody: {
+      flex: 1,
+    },
+    examplesHeader: {
+      paddingRight: 40,
+      marginBottom: spacing.sm,
+    },
+    examplesTitle: {
+      fontSize: 24,
+      fontWeight: '700',
+      color: colors.text,
+    },
+    examplesScroll: {
+      flex: 1,
+    },
+    examplesContent: {
+      paddingBottom: spacing.md,
+      gap: spacing.md,
+    },
+    examplesEmpty: {
+      fontSize: 16,
+      color: colors.textMuted,
+    },
+    exampleRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: spacing.sm,
+    },
+    examplePressed: {
+      opacity: 0.6,
+    },
+    exampleSpeaker: {
+      width: 24,
+      marginTop: 2,
+      alignItems: 'center',
+    },
+    exampleText: {
+      flex: 1,
+    },
+    exampleEnglish: {
+      fontSize: 18,
+      color: colors.text,
+      lineHeight: 24,
+    },
+    exampleRussian: {
+      marginTop: 4,
+      fontSize: 17,
+      fontStyle: 'italic',
+      color: colors.textMuted,
+      lineHeight: 23,
     },
     actions: {
       marginTop: 'auto',

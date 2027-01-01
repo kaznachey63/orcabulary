@@ -635,6 +635,19 @@ export const migrations: Migration[] = [
       `);
     },
   },
+  {
+    // Примеры употребления слова (01.01.2027). Dev-сброс прогресса.
+    version: 52,
+    async up(db: SQLiteDatabase): Promise<void> {
+      await db.execAsync(`
+        ALTER TABLE words ADD COLUMN examples TEXT NOT NULL DEFAULT '[]';
+        DELETE FROM review_events;
+        DELETE FROM word_progress;
+        DELETE FROM repetition_session;
+        DELETE FROM daily_stats;
+      `);
+    },
+  },
 ];
 
 export function getSchemaVersion(): number {
