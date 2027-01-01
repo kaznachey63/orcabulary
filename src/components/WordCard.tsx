@@ -91,7 +91,7 @@ export function WordCard({
                       )}
                     </View>
                     <View style={styles.exampleText}>
-                      {isRevealed ? (
+                      {isRevealed || revealed ? (
                         <>
                           <Text style={styles.exampleEnglish}>{example.english}</Text>
                           <Text style={styles.exampleRussian}>{example.russian}</Text>
@@ -174,7 +174,7 @@ export function WordCard({
         )}
       </Pressable>
 
-      {actions !== undefined ? (
+      {actions !== undefined && !showExamples ? (
         <View style={styles.actions}>{actions}</View>
       ) : (
         <View style={styles.actionsPlaceholder} />
@@ -308,7 +308,7 @@ function makeStyles(colors: Palette) {
     },
     exampleRow: {
       flexDirection: 'row',
-      alignItems: 'flex-start',
+      alignItems: 'center',
       gap: spacing.sm,
     },
     examplePressed: {
@@ -316,7 +316,6 @@ function makeStyles(colors: Palette) {
     },
     exampleSpeaker: {
       width: 28,
-      marginTop: 1,
       alignItems: 'center',
     },
     exampleText: {
