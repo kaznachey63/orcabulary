@@ -57,14 +57,16 @@ function MainScreen({ navigation, repository }: MainScreenProps) {
   return (
     <View style={[styles.flex, { backgroundColor: colors.background, paddingTop: insets.top }]}>
       <View style={styles.flex}>
-        {tab === 'learn' ? (
+        <View style={[styles.flex, tab !== 'learn' && styles.hidden]}>
           <HomeScreen
             repository={repository}
             settings={settings}
+            active={tab === 'learn'}
             onStart={() => navigation.navigate('Study')}
             onOpenVocabulary={(mode) => navigation.navigate('Vocabulary', { mode })}
           />
-        ) : (
+        </View>
+        {tab === 'settings' && (
           <SettingsScreen
             repository={repository}
             settings={settings}
@@ -323,6 +325,9 @@ export default function App() {
 const styles = StyleSheet.create({
   flex: {
     flex: 1,
+  },
+  hidden: {
+    display: 'none',
   },
   centered: {
     flex: 1,

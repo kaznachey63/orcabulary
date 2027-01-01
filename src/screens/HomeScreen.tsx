@@ -15,6 +15,8 @@ export type VocabularyMode = 'learned' | 'learning';
 interface HomeScreenProps {
   repository: LearningRepository;
   settings: AppSettings;
+  /** Видима ли вкладка «Изучение» (экран остаётся смонтированным между вкладками). */
+  active: boolean;
   onStart: () => void;
   onOpenVocabulary: (mode: VocabularyMode) => void;
 }
@@ -22,6 +24,7 @@ interface HomeScreenProps {
 export function HomeScreen({
   repository,
   settings,
+  active,
   onStart,
   onOpenVocabulary,
 }: HomeScreenProps) {
@@ -36,6 +39,7 @@ export function HomeScreen({
 
   useFocusEffect(
     useCallback(() => {
+      if (!active) return undefined;
       let cancelled = false;
       async function load(): Promise<void> {
         try {
@@ -61,7 +65,7 @@ export function HomeScreen({
       return () => {
         cancelled = true;
       };
-    }, [repository]),
+    }, [repository, active]),
   );
 
   function formatDuration(seconds: number): string {
@@ -90,7 +94,10 @@ export function HomeScreen({
         <View style={styles.card}>
           <Text style={styles.goalLabel}>{t('profile.todayGoal')}</Text>
           <Text style={styles.progressText} testID="profile-progress">
-            {t('profile.progress', { done, goal })}
+            {t('profile.progress', {
+              done: cards === null ? '…' : done,
+              goal,
+            })}
           </Text>
 
           <View style={styles.bar}>
