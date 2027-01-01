@@ -186,7 +186,7 @@ function makeStyles(colors: Palette) {
       borderTopWidth: 1,
       borderTopColor: colors.segment,
       backgroundColor: colors.card,
-      paddingTop: 15,
+      paddingTop: 6,
       paddingHorizontal: spacing.sm,
     },
     bar: {
