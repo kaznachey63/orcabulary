@@ -180,6 +180,9 @@ function StudyScreenWrapper({ navigation, repository }: StudyScreenWrapperProps)
         dailyGoal={settings.dailyGoal}
         selectedCollections={settings.selectedCollections}
         onExit={() => navigation.goBack()}
+        onOpenCollections={() =>
+          navigation.navigate('Main', { tab: 'collections' })
+        }
       />
     </View>
   );

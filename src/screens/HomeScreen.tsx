@@ -81,6 +81,7 @@ export function HomeScreen({
   }
 
   const done = cards ?? 0;
+  const shownDone = Math.min(done, goal);
   const progress = Math.min(1, done / Math.max(1, goal));
   const scopedWords = filterWordsByCollections(words, settings.selectedCollections);
   const learnedCount = scopedWords.filter((word) => word.status === 'learned').length;
@@ -97,7 +98,7 @@ export function HomeScreen({
           <Text style={styles.goalLabel}>{t('profile.todayGoal')}</Text>
           <Text style={styles.progressText} testID="profile-progress">
             {t('profile.progress', {
-              done: cards === null ? '…' : done,
+              done: cards === null ? '…' : shownDone,
               goal,
             })}
           </Text>

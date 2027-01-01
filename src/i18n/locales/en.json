@@ -20,7 +20,7 @@
     "remember": "Know",
     "forget": "Don't know",
     "audio": "Play audio",
-    "allDone": "All words learned",
+    "allDone": "No words left",
     "backHome": "Back to home",
     "enhancedTitle": "Enhanced repetition",
     "enhancedMessage": "You've collected 5 words that are hard to remember.",
@@ -29,7 +29,8 @@
     "noCollections": "No collections selected",
     "noCollectionsHint": "Go to Collections and choose collections to study.",
     "openCollections": "Open collections",
-    "openCollectionsShort": "Open"
+    "openCollectionsShort": "Open",
+    "allDoneMessage": "There are no more words to study in the selected collections. You can choose other collections."
   },
   "tabs": {
     "learn": "Learn",

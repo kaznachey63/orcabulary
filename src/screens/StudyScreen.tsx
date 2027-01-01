@@ -46,6 +46,7 @@ interface StudyScreenProps {
   /** Выбранные коллекции: слова из остальных не участвуют в изучении и повторении. */
   selectedCollections: readonly string[];
   onExit: () => void;
+  onOpenCollections: () => void;
 }
 
 interface RepetitionState {
@@ -90,6 +91,7 @@ export function StudyScreen({
   dailyGoal,
   selectedCollections,
   onExit,
+  onOpenCollections,
 }: StudyScreenProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -107,6 +109,46 @@ export function StudyScreen({
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wrongTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const exhaustedAlertShownRef = useRef(false);
+
+  const reviewWords = useMemo(
+    () => (words ? dueReviewWords(words) : []),
+    [words],
+  );
+  const reviewWord =
+    !repetition && !summary && reviewWords.length > 0
+      ? reviewWords[0]
+      : undefined;
+
+  const noWordsLeft =
+    words !== null &&
+    !failed &&
+    !summary &&
+    !repetition &&
+    !currentWord &&
+    reviewWords.length === 0;
+
+  useEffect(() => {
+    if (!noWordsLeft || exhaustedAlertShownRef.current) return;
+    exhaustedAlertShownRef.current = true;
+    const noCollections = selectedCollections.length === 0;
+    Alert.alert(
+      noCollections ? t('study.noCollections') : t('study.allDone'),
+      noCollections ? t('study.noCollectionsHint') : t('study.allDoneMessage'),
+      [
+        {
+          text: t('settings.cancel'),
+          style: 'cancel',
+          onPress: onExit,
+        },
+        {
+          text: t('study.openCollectionsShort'),
+          onPress: onOpenCollections,
+        },
+      ],
+      { cancelable: false },
+    );
+  }, [noWordsLeft, selectedCollections.length, t, onExit, onOpenCollections]);
 
   useEffect(() => {
     let cancelled = false;
@@ -409,15 +451,6 @@ export function StudyScreen({
     }, 500);
   }
 
-  const reviewWords = useMemo(
-    () => (words ? dueReviewWords(words) : []),
-    [words],
-  );
-  const reviewWord =
-    !repetition && !summary && reviewWords.length > 0
-      ? reviewWords[0]
-      : undefined;
-
   async function handleReviewAnswer(answer: Answer): Promise<void> {
     if (!reviewWord || !words || busy) return;
     setBusy(true);
@@ -632,18 +665,7 @@ export function StudyScreen({
   const displayedWord = repetitionWord ?? reviewWord ?? currentWord;
 
   if (!displayedWord) {
-    return (
-      <View style={styles.centered}>
-        <Text style={styles.doneText}>{t('study.allDone')}</Text>
-        <Pressable
-          testID="back-home-button"
-          onPress={onExit}
-          style={styles.secondaryButton}
-        >
-          <Text style={styles.secondaryButtonText}>{t('study.backHome')}</Text>
-        </Pressable>
-      </View>
-    );
+    return <View style={styles.container} />;
   }
 
   const isMemorize = repetition?.stage === 'memorize';
