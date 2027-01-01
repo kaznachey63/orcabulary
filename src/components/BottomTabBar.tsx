@@ -33,111 +33,7 @@ const THUMB_VERTICAL_INSET = -1;
 export function BottomTabBar({ active, onChange }: BottomTabBarProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
-  const insets = useSafeAreaInsets();
-  const [trackWidth, setTrackWidth] = useState(0);
-
-  const activeIndex = Math.max(0, TAB_ORDER.indexOf(active));
-  const activeIndexRef = useRef(activeIndex);
-  activeIndexRef.current = activeIndex;
-  const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
-
-  const tabWidth =
-    trackWidth > 0
-      ? (trackWidth - TAB_PADDING * 2 - TAB_GAP * (TAB_ORDER.length - 1)) /
-        TAB_ORDER.length
-      : 0;
-  const tabWidthRef = useRef(tabWidth);
-  tabWidthRef.current = tabWidth;
-
-  const translateX = useRef(new Animated.Value(0)).current;
-  const scale = useRef(new Animated.Value(1)).current;
-
-  useEffect(() => {
-    if (tabWidth <= 0) return;
-    Animated.timing(translateX, {
-      toValue: activeIndex * (tabWidth + TAB_GAP),
-      duration: 200,
-      useNativeDriver: true,
-    }).start();
-  }, [activeIndex, tabWidth, translateX]);
-
-  function handleLayout(event: LayoutChangeEvent): void {
-    setTrackWidth(event.nativeEvent.layout.width);
-  }
-
-  function settle(dx: number): void {
-    const width = tabWidthRef.current;
-    if (width <= 0) return;
-    const start = activeIndexRef.current;
-    const target = Math.max(
-      0,
-      Math.min(TAB_ORDER.length - 1, Math.round(start + dx / width)),
-    );
-    Animated.timing(translateX, {
-      toValue: target * (width + TAB_GAP),
-      duration: 180,
-      useNativeDriver: true,
-    }).start();
-    const tab = TAB_ORDER[target];
-    if (tab && target !== start) onChangeRef.current(tab);
-  }
-
-  const panResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => false,
-      onMoveShouldSetPanResponderCapture: (_event, gesture) =>
-        Math.abs(gesture.dx) > 8 && Math.abs(gesture.dx) > Math.abs(gesture.dy),
-      onPanResponderGrant: () => {
-        Animated.spring(scale, {
-          toValue: 1.05,
-          speed: 30,
-          bounciness: 0,
-          useNativeDriver: true,
-        }).start();
-      },
-      onPanResponderMove: (_event, gesture) => {
-        const width = tabWidthRef.current;
-        if (width <= 0) return;
-        const start = activeIndexRef.current;
-        const clamped = Math.max(
-          0,
-          Math.min(
-            TAB_ORDER.length - 1,
-            start + gesture.dx / (width + TAB_GAP),
-          ),
-        );
-        translateX.setValue(clamped * (width + TAB_GAP));
-      },
-      onPanResponderRelease: (_event, gesture) => {
-        settle(gesture.dx);
-        Animated.spring(scale, {
-          toValue: 1,
-          speed: 20,
-          bounciness: 6,
-          useNativeDriver: true,
-        }).start();
-      },
-      onPanResponderTerminate: () => {
-        settle(0);
-        Animated.spring(scale, {
-          toValue: 1,
-          speed: 20,
-          bounciness: 6,
-          useNativeDriver: true,
-        }).start();
-      },
-    }),
-  ).current;
-
-  const tabs: { key: MainTab; label: string; icon: (color: string) => ReactElement }[] = [
-    {
-      key: 'learn',
-      label: t('tabs.learn'),
-      icon: (color) => <LearnIcon size={28} color={color} />,
-    },
-    {
+  const styles = useMemo(() => makeStyles(color{
       key: 'settings',
       label: t('tabs.settings'),
       icon: (color) => <GearIcon size={28} color={color} />,
@@ -146,18 +42,7 @@ export function BottomTabBar({ active, onChange }: BottomTabBarProps) {
 
   return (
     <View style={[styles.wrapper, { paddingBottom: spacing.xs + insets.bottom }]}>
-      <View style={styles.bar} onLayout={handleLayout} {...panResponder.panHandlers}>
-        {tabWidth > 0 && (
-          <Animated.View
-            style={[
-              styles.thumb,
-              {
-                width: Math.max(0, tabWidth - THUMB_INSET * 2),
-                transform: [{ translateX }, { scale }],
-              },
-            ]}
-          />
-        )}
+      <View style={styles.bar}>
         {tabs.map((tab) => {
           const isActive = tab.key === active;
           const color = isActive ? colors.pink : colors.textMuted;
@@ -194,24 +79,7 @@ function makeStyles(colors: Palette) {
       alignSelf: 'center',
       width: '100%',
       maxWidth: 320,
-      gap: TAB_GAP,
-      padding: TAB_PADDING,
-      borderRadius: 18,
-    },
-    thumb: {
-      position: 'absolute',
-      top: THUMB_VERTICAL_INSET,
-      bottom: THUMB_VERTICAL_INSET,
-      left: TAB_PADDING + THUMB_INSET,
-      borderRadius: 999,
-      backgroundColor: colors.glass,
-      borderWidth: 1,
-      borderColor: colors.glassBorder,
-      shadowColor: '#000000',
-      shadowOpacity: 0.18,
-      shadowRadius: 6,
-      shadowOffset: { width: 0, height: 2 },
-      elevation: 3,
+      gap: 16,
     },
     tab: {
       flex: 1,
