@@ -26,7 +26,7 @@ export function CollectionsScreen({
   const { t } = useTranslation();
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
-  const [words, setWords] = useState<WordRecord[]>([]);
+  const [words, setWords] = useState<WordRecord[] | null>(null);
   const selected = settings.selectedCollections;
 
   useFocusEffect(
@@ -38,7 +38,9 @@ export function CollectionsScreen({
           if (!cancelled) setWords(all);
         } catch (error) {
           console.error('[CollectionsScreen] load words failed', error);
-          if (!cancelled) setWords([]);
+          // Не показываем заведомо неверный 0: оставляем предыдущие данные
+          // либо помечаем загрузку завершённой с пустым списком.
+          if (!cancelled) setWords((prev) => prev ?? []);
         }
       }
       void load();
@@ -53,7 +55,7 @@ export function CollectionsScreen({
     for (const key of COLLECTION_KEYS) {
       stats.set(key, { total: 0, learned: 0 });
     }
-    for (const word of words) {
+    for (const word of words ?? []) {
       const stat = stats.get(word.group) ?? { total: 0, learned: 0 };
       stat.total += 1;
       if (word.status === 'learned') stat.learned += 1;
@@ -110,6 +112,7 @@ export function CollectionsScreen({
         {COLLECTION_KEYS.map((key, index) => {
           const isSelected = selected.includes(key);
           const stat = statsByGroup.get(key) ?? { total: 0, learned: 0 };
+          const loaded = words !== null;
           return (
             <View
               key={key}
@@ -135,7 +138,7 @@ export function CollectionsScreen({
                 style={({ pressed }) => [styles.rowMain, pressed && styles.pressed]}
               >
                 <Text style={styles.rowTitle}>
-                  {t(`collections.groups.${key}`)} ({stat.total})
+                  {t(`collections.groups.${key}`)} ({loaded ? stat.total : '…'})
                 </Text>
                 <View style={styles.progressRow}>
                   <View style={styles.progressBar}>

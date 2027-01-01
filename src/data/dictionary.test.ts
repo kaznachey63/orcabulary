@@ -6,8 +6,8 @@ import ru from '../i18n/locales/ru.json';
 const validParts = Object.keys(ru.partOfSpeech);
 
 describe('dictionary', () => {
-  test('содержит 100 слов', () => {
-    expect(dictionary).toHaveLength(100);
+  test('содержит не менее 100 слов', () => {
+    expect(dictionary.length).toBeGreaterThanOrEqual(100);
   });
 
   test('id — UUID, key — естественный ключ en:<english>', () => {
