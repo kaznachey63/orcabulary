@@ -25,7 +25,7 @@ interface BottomTabBarProps {
 }
 
 const TAB_ORDER: MainTab[] = ['learn', 'settings'];
-const TAB_PADDING = 4;
+const TAB_PADDING = 3;
 
 export function BottomTabBar({ active, onChange }: BottomTabBarProps) {
   const { t } = useTranslation();
@@ -125,12 +125,12 @@ export function BottomTabBar({ active, onChange }: BottomTabBarProps) {
     {
       key: 'learn',
       label: t('tabs.learn'),
-      icon: (color) => <LearnIcon size={24} color={color} />,
+      icon: (color) => <LearnIcon size={22} color={color} />,
     },
     {
       key: 'settings',
       label: t('tabs.settings'),
-      icon: (color) => <GearIcon size={24} color={color} />,
+      icon: (color) => <GearIcon size={22} color={color} />,
     },
   ];
 
@@ -173,20 +173,23 @@ function makeStyles(colors: Palette) {
       borderTopWidth: 1,
       borderTopColor: colors.segment,
       backgroundColor: colors.card,
-      paddingTop: spacing.xs,
+      paddingTop: 2,
       paddingHorizontal: spacing.sm,
     },
     bar: {
       flexDirection: 'row',
+      alignSelf: 'center',
+      width: '100%',
+      maxWidth: 240,
       padding: TAB_PADDING,
-      borderRadius: 18,
+      borderRadius: 16,
     },
     thumb: {
       position: 'absolute',
       top: TAB_PADDING,
       bottom: TAB_PADDING,
       left: TAB_PADDING,
-      borderRadius: 14,
+      borderRadius: 13,
       backgroundColor: colors.glass,
       borderWidth: 1,
       borderColor: colors.glassBorder,
@@ -200,11 +203,11 @@ function makeStyles(colors: Palette) {
       flex: 1,
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 2,
-      paddingVertical: spacing.xs,
+      gap: 1,
+      paddingVertical: 2,
     },
     label: {
-      fontSize: 12,
+      fontSize: 11,
       fontWeight: '500',
     },
   });

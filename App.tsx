@@ -20,8 +20,10 @@ import { DEFAULT_SETTINGS } from './src/domain/types';
 import type { AppSettings } from './src/domain/types';
 import { AboutScreen } from './src/screens/AboutScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
+import type { VocabularyMode } from './src/screens/HomeScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { StudyScreen } from './src/screens/StudyScreen';
+import { VocabularyScreen } from './src/screens/VocabularyScreen';
 import { createSqliteRepository } from './src/storage/sqliteRepository';
 import type { LearningRepository } from './src/storage/types';
 import { ThemeProvider, useTheme } from './src/themeContext';
@@ -34,6 +36,7 @@ type RootStackParamList = {
   Main: undefined;
   Study: undefined;
   About: undefined;
+  Vocabulary: { mode: VocabularyMode };
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -57,6 +60,7 @@ function MainScreen({ navigation, repository }: MainScreenProps) {
             repository={repository}
             settings={settings}
             onStart={() => navigation.navigate('Study')}
+            onOpenVocabulary={(mode) => navigation.navigate('Vocabulary', { mode })}
           />
         ) : (
           <SettingsScreen
@@ -148,6 +152,25 @@ function AboutScreenWrapper({ navigation }: AboutScreenWrapperProps) {
   return <AboutScreen onBack={() => navigation.goBack()} />;
 }
 
+interface VocabularyScreenWrapperProps
+  extends NativeStackScreenProps<RootStackParamList, 'Vocabulary'> {
+  repository: LearningRepository;
+}
+
+function VocabularyScreenWrapper({
+  navigation,
+  route,
+  repository,
+}: VocabularyScreenWrapperProps) {
+  return (
+    <VocabularyScreen
+      repository={repository}
+      mode={route.params.mode}
+      onBack={() => navigation.goBack()}
+    />
+  );
+}
+
 interface AppContentProps {
   repository: LearningRepository;
   ready: boolean;
@@ -206,6 +229,9 @@ function AppContent({ repository, ready, failed }: AppContentProps) {
           {(props) => <StudyScreenWrapper {...props} repository={repository} />}
         </Stack.Screen>
         <Stack.Screen name="About" component={AboutScreenWrapper} />
+        <Stack.Screen name="Vocabulary">
+          {(props) => <VocabularyScreenWrapper {...props} repository={repository} />}
+        </Stack.Screen>
       </Stack.Navigator>
     </NavigationContainer>
   );

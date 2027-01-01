@@ -95,5 +95,16 @@
     "preposition": "preposition",
     "conjunction": "conjunction",
     "interjection": "interjection"
+  },
+  "vocabulary": {
+    "learnedTitle": "Learned words",
+    "learningTitle": "Being learned now",
+    "learnedCount": "Words learned",
+    "learningCount": "Being learned now",
+    "searchPlaceholder": "Search word",
+    "statusLearned": "learned",
+    "statusDifficult": "needs review",
+    "statusNew": "new",
+    "empty": "No words found"
   }
 }

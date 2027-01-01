@@ -4,25 +4,34 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { localDateKey, splitDuration } from '../domain/stats';
-import type { AppSettings } from '../domain/types';
+import type { AppSettings, WordRecord } from '../domain/types';
 import type { LearningRepository } from '../storage/types';
 import { radius, spacing } from '../theme';
 import type { Palette } from '../theme';
 import { useTheme } from '../themeContext';
 
+export type VocabularyMode = 'learned' | 'learning';
+
 interface HomeScreenProps {
   repository: LearningRepository;
   settings: AppSettings;
   onStart: () => void;
+  onOpenVocabulary: (mode: VocabularyMode) => void;
 }
 
-export function HomeScreen({ repository, settings, onStart }: HomeScreenProps) {
+export function HomeScreen({
+  repository,
+  settings,
+  onStart,
+  onOpenVocabulary,
+}: HomeScreenProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const [cards, setCards] = useState<number | null>(null);
   const [totalSeconds, setTotalSeconds] = useState<number | null>(null);
   const [todaySeconds, setTodaySeconds] = useState<number | null>(null);
+  const [words, setWords] = useState<WordRecord[]>([]);
   const goal = settings.dailyGoal;
 
   useFocusEffect(
@@ -30,14 +39,16 @@ export function HomeScreen({ repository, settings, onStart }: HomeScreenProps) {
       let cancelled = false;
       async function load(): Promise<void> {
         try {
-          const [today, total] = await Promise.all([
+          const [today, total, allWords] = await Promise.all([
             repository.getDailyStats(localDateKey()),
             repository.getTotalLearningSeconds(),
+            repository.getWords(),
           ]);
           if (cancelled) return;
           setCards(today.cards);
           setTotalSeconds(total);
           setTodaySeconds(today.learningSeconds);
+          setWords(allWords);
         } catch (error) {
           console.error('[HomeScreen] load stats failed', error);
           if (cancelled) return;
@@ -68,6 +79,8 @@ export function HomeScreen({ repository, settings, onStart }: HomeScreenProps) {
   const reached = cards !== null && done >= goal;
   const left = Math.max(0, goal - done);
   const progress = Math.min(1, done / Math.max(1, goal));
+  const learnedCount = words.filter((word) => word.status === 'learned').length;
+  const learningCount = words.filter((word) => word.status !== 'learned').length;
 
   return (
     <View style={styles.container}>
@@ -96,6 +109,33 @@ export function HomeScreen({ repository, settings, onStart }: HomeScreenProps) {
                 ? ''
                 : t('profile.goalInProgress', { left })}
           </Text>
+        </View>
+
+        <View style={styles.vocabularyCard}>
+          <Pressable
+            testID="vocabulary-learned-button"
+            accessibilityRole="button"
+            onPress={() => onOpenVocabulary('learned')}
+            style={({ pressed }) => [
+              styles.vocabularyRow,
+              styles.vocabularyDivider,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Text style={styles.vocabularyLabel}>{t('vocabulary.learnedCount')}</Text>
+            <Text style={styles.vocabularyCount}>{learnedCount}</Text>
+            <Text style={styles.chevronText}>›</Text>
+          </Pressable>
+          <Pressable
+            testID="vocabulary-learning-button"
+            accessibilityRole="button"
+            onPress={() => onOpenVocabulary('learning')}
+            style={({ pressed }) => [styles.vocabularyRow, pressed && styles.pressed]}
+          >
+            <Text style={styles.vocabularyLabel}>{t('vocabulary.learningCount')}</Text>
+            <Text style={styles.vocabularyCount}>{learningCount}</Text>
+            <Text style={styles.chevronText}>›</Text>
+          </Pressable>
         </View>
 
         <Text style={styles.sectionLabel}>{t('settings.statistics')}</Text>
@@ -214,9 +254,42 @@ function makeStyles(colors: Palette) {
       height: 1,
       backgroundColor: colors.background,
     },
+    vocabularyCard: {
+      marginTop: spacing.md,
+      borderRadius: radius.card,
+      backgroundColor: colors.card,
+      paddingHorizontal: spacing.md,
+      overflow: 'hidden',
+    },
+    vocabularyRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingVertical: 14,
+    },
+    vocabularyDivider: {
+      borderBottomWidth: 1,
+      borderBottomColor: colors.background,
+    },
+    vocabularyLabel: {
+      flex: 1,
+      fontSize: 17,
+      color: colors.text,
+    },
+    vocabularyCount: {
+      fontSize: 17,
+      color: colors.textMuted,
+    },
+    chevronText: {
+      marginLeft: spacing.xs,
+      fontSize: 24,
+      color: colors.textMuted,
+    },
+    pressed: {
+      opacity: 0.6,
+    },
     startButton: {
       position: 'absolute',
-      bottom: '8%',
+      bottom: '4%',
       alignSelf: 'center',
       width: '100%',
       maxWidth: 360,

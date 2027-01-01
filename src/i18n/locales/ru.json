@@ -95,5 +95,16 @@
     "preposition": "предлог",
     "conjunction": "союз",
     "interjection": "междометие"
+  },
+  "vocabulary": {
+    "learnedTitle": "Изученные слова",
+    "learningTitle": "Сейчас изучаются",
+    "learnedCount": "Изучено слов",
+    "learningCount": "Сейчас изучаются",
+    "searchPlaceholder": "Поиск слова",
+    "statusLearned": "изучено",
+    "statusDifficult": "нужно повторить",
+    "statusNew": "новое",
+    "empty": "Слова не найдены"
   }
 }
