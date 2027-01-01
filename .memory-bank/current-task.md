@@ -123,3 +123,9 @@
 - Репозиторий: `exportProgress` / `importProgress` (JSON `orcabulary-progress` v1: word_progress, review_events, daily_stats, repetition_session) / `resetProgress` (прогресс и статистика, настройки остаются) в sqlite и memory.
 - Зависимости: `expo-file-system`, `expo-sharing`, `expo-document-picker` (Expo SDK 58).
 - i18n ключи `app.*`, `settings.*` (ru/en). Миграция v22 (dev-сброс). Тесты 47.
+
+## Следующий этап (в разработке): увеличить количество слов в коллекциях
+
+- Расширить встроенный словарь: больше английских слов в каждой из 16 коллекций (`src/data/dictionary.ts`).
+- Формат: `id` (UUID), `key` (`en:<english>`), `group` (ключ коллекции), `english`, `transcription`, `russian`, `partOfSpeech`.
+- Долив в SQLite при запуске происходит автоматически; прогресс и настройки пользователя не затрагиваются.
