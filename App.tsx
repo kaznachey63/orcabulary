@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, AppState, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import {
   DarkTheme,
@@ -53,6 +53,7 @@ interface MainScreenProps
 }
 
 function MainScreen({ navigation, route, repository }: MainScreenProps) {
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const { settings, onChangeSettings } = useSettings();
   const insets = useSafeAreaInsets();
@@ -66,6 +67,20 @@ function MainScreen({ navigation, route, repository }: MainScreenProps) {
     }
   }, [route.params?.tab, navigation]);
 
+  function handleStart(): void {
+    if (settings.selectedCollections.length === 0) {
+      Alert.alert(t('study.noCollections'), t('study.noCollectionsHint'), [
+        { text: t('settings.cancel'), style: 'cancel' },
+        {
+          text: t('study.openCollections'),
+          onPress: () => setTab('collections'),
+        },
+      ]);
+      return;
+    }
+    navigation.navigate('Study');
+  }
+
   return (
     <View style={[styles.flex, { backgroundColor: colors.background, paddingTop: insets.top }]}>
       <View style={styles.flex}>
@@ -74,7 +89,7 @@ function MainScreen({ navigation, route, repository }: MainScreenProps) {
             repository={repository}
             settings={settings}
             active={tab === 'learn'}
-            onStart={() => navigation.navigate('Study')}
+            onStart={handleStart}
             onOpenVocabulary={(mode) => navigation.navigate('Vocabulary', { mode })}
           />
         </View>
@@ -165,9 +180,6 @@ function StudyScreenWrapper({ navigation, repository }: StudyScreenWrapperProps)
         dailyGoal={settings.dailyGoal}
         selectedCollections={settings.selectedCollections}
         onExit={() => navigation.goBack()}
-        onOpenCollections={() =>
-          navigation.navigate('Main', { tab: 'collections' })
-        }
       />
     </View>
   );
