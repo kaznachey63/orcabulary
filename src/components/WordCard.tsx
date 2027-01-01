@@ -56,7 +56,7 @@ export function WordCard({
               <Text style={styles.examplesEmpty}>{t('study.examplesEmpty')}</Text>
             ) : (
               word.examples.map((example, index) => {
-                const isRevealed = revealedExamples[index] === true;
+                const isRevealed = revealed || revealedExamples[index] === true;
                 return (
                   <Pressable
                     key={index}
@@ -70,8 +70,6 @@ export function WordCard({
                           next[index] = true;
                           return next;
                         });
-                        onSpeakSentence(example.english);
-                        return;
                       }
                       onSpeakSentence(example.english);
                     }}
@@ -322,6 +320,7 @@ function makeStyles(colors: Palette) {
     exampleRussian: {
       marginTop: 4,
       fontSize: 17,
+      fontStyle: 'italic',
       color: colors.text,
       lineHeight: 23,
     },

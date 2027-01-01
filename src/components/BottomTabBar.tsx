@@ -146,7 +146,7 @@ export function BottomTabBar({ active, onChange }: BottomTabBarProps) {
   ];
 
   return (
-    <View style={[styles.wrapper, { paddingBottom: spacing.md + insets.bottom }]}>
+    <View style={[styles.wrapper, { paddingBottom: 12 + insets.bottom }]}>
       <View style={styles.bar} onLayout={handleLayout} {...panResponder.panHandlers}>
         {tabWidth > 0 && (
           <Animated.View
@@ -186,7 +186,7 @@ function makeStyles(colors: Palette) {
       borderTopWidth: 1,
       borderTopColor: colors.segment,
       backgroundColor: colors.card,
-      paddingTop: 12,
+      paddingTop: 7,
       paddingHorizontal: spacing.sm,
     },
     bar: {
