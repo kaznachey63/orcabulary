@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Path, Polygon } from 'react-native-svg';
 
 import type { WordRecord } from '../domain/types';
 import { radius, spacing } from '../theme';
@@ -39,6 +39,7 @@ export function WordCard({
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const [showExamples, setShowExamples] = useState(false);
+  const [revealedExamples, setRevealedExamples] = useState<boolean[]>([]);
   const testID = (name: string): string => `${testIDPrefix}-${name}`;
 
   return (
@@ -58,24 +59,50 @@ export function WordCard({
             {word.examples.length === 0 ? (
               <Text style={styles.examplesEmpty}>{t('study.examplesEmpty')}</Text>
             ) : (
-              word.examples.map((example, index) => (
-                <Pressable
-                  key={index}
-                  testID={testID(`example-${index}`)}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('study.audio')}
-                  onPress={() => onSpeakSentence(example.english)}
-                  style={({ pressed }) => [styles.exampleRow, pressed && styles.examplePressed]}
-                >
-                  <View style={styles.exampleSpeaker}>
-                    <SpeakerIcon size={20} color={colors.pink} />
-                  </View>
-                  <View style={styles.exampleText}>
-                    <Text style={styles.exampleEnglish}>{example.english}</Text>
-                    <Text style={styles.exampleRussian}>{example.russian}</Text>
-                  </View>
-                </Pressable>
-              ))
+              word.examples.map((example, index) => {
+                const isRevealed = revealedExamples[index] === true;
+                return (
+                  <Pressable
+                    key={index}
+                    testID={testID(`example-${index}`)}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('study.audio')}
+                    onPress={() => {
+                      if (!isRevealed) {
+                        setRevealedExamples((prev) => {
+                          const next = [...prev];
+                          next[index] = true;
+                          return next;
+                        });
+                        return;
+                      }
+                      onSpeakSentence(example.english);
+                    }}
+                    style={({ pressed }) => [
+                      styles.exampleRow,
+                      pressed && styles.examplePressed,
+                    ]}
+                  >
+                    <View style={styles.exampleSpeaker}>
+                      {isRevealed ? (
+                        <SpeakerIcon size={26} color={colors.pink} />
+                      ) : (
+                        <ExampleStar size={18} color={colors.pink} />
+                      )}
+                    </View>
+                    <View style={styles.exampleText}>
+                      {isRevealed ? (
+                        <>
+                          <Text style={styles.exampleEnglish}>{example.english}</Text>
+                          <Text style={styles.exampleRussian}>{example.russian}</Text>
+                        </>
+                      ) : (
+                        <Text style={styles.exampleRussian}>{example.russian}</Text>
+                      )}
+                    </View>
+                  </Pressable>
+                );
+              })
             )}
           </ScrollView>
         </View>
@@ -153,6 +180,17 @@ export function WordCard({
         <View style={styles.actionsPlaceholder} />
       )}
     </View>
+  );
+}
+
+function ExampleStar({ size, color }: { size: number; color: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Polygon
+        points="12,2 15,9 22,9.5 17,14 18.5,21 12,17.5 5.5,21 7,14 2,9.5 9,9"
+        fill={color}
+      />
+    </Svg>
   );
 }
 
@@ -250,7 +288,7 @@ function makeStyles(colors: Palette) {
     },
     examplesHeader: {
       paddingRight: 40,
-      marginBottom: spacing.sm,
+      marginBottom: spacing.lg,
     },
     examplesTitle: {
       fontSize: 24,
@@ -262,7 +300,7 @@ function makeStyles(colors: Palette) {
     },
     examplesContent: {
       paddingBottom: spacing.md,
-      gap: spacing.md,
+      gap: spacing.xl,
     },
     examplesEmpty: {
       fontSize: 16,
@@ -277,8 +315,8 @@ function makeStyles(colors: Palette) {
       opacity: 0.6,
     },
     exampleSpeaker: {
-      width: 24,
-      marginTop: 2,
+      width: 28,
+      marginTop: 1,
       alignItems: 'center',
     },
     exampleText: {
@@ -292,8 +330,7 @@ function makeStyles(colors: Palette) {
     exampleRussian: {
       marginTop: 4,
       fontSize: 17,
-      fontStyle: 'italic',
-      color: colors.textMuted,
+      color: colors.text,
       lineHeight: 23,
     },
     actions: {
