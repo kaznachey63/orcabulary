@@ -110,6 +110,7 @@ export function StudyScreen({
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wrongTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const exhaustedAlertShownRef = useRef(false);
+  const lastWordRef = useRef<WordRecord | undefined>(undefined);
 
   const reviewWords = useMemo(
     () => (words ? dueReviewWords(words) : []),
@@ -663,8 +664,10 @@ export function StudyScreen({
           : typeTask?.word
     : undefined;
   const displayedWord = repetitionWord ?? reviewWord ?? currentWord;
+  if (displayedWord) lastWordRef.current = displayedWord;
+  const visibleWord = displayedWord ?? lastWordRef.current;
 
-  if (!displayedWord) {
+  if (!visibleWord) {
     return <View style={styles.container} />;
   }
 
@@ -672,7 +675,7 @@ export function StudyScreen({
   const isQuiz = repetition?.stage === 'quiz';
   const isCompose = repetition?.stage === 'compose';
   const isType = repetition?.stage === 'type';
-  const partOfSpeech = t(`partOfSpeech.${displayedWord.partOfSpeech}`);
+  const partOfSpeech = t(`partOfSpeech.${visibleWord.partOfSpeech}`);
   const cardRevealed = isMemorize || revealed;
 
   const headerTitle = isType
@@ -760,10 +763,10 @@ export function StudyScreen({
 
             <View style={styles.revealedTop}>
               <Text style={styles.englishWord} testID="card-english">
-                {displayedWord.english}
+                {visibleWord.english}
               </Text>
               <Text style={styles.transcription} testID="card-transcription">
-                {displayedWord.transcription}
+                {visibleWord.transcription}
               </Text>
             </View>
 
@@ -773,7 +776,7 @@ export function StudyScreen({
               testID="audio-button"
               accessibilityRole="button"
               accessibilityLabel={t('study.audio')}
-              onPress={() => speakWord(displayedWord)}
+              onPress={() => speakWord(visibleWord)}
               style={({ pressed }) => [
                 styles.audioButton,
                 pressed && styles.audioButtonPressed,
@@ -819,7 +822,7 @@ export function StudyScreen({
         </View>
       ) : (
         <WordCard
-          word={displayedWord}
+          word={visibleWord}
           partOfSpeechLabel={partOfSpeech}
           revealed={cardRevealed}
           testIDPrefix="card"

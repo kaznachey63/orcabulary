@@ -16,6 +16,8 @@ import i18n from './src/i18n';
 import { BottomTabBar } from './src/components/BottomTabBar';
 import { DynamicIsland } from './src/components/DynamicIsland';
 import type { MainTab } from './src/components/BottomTabBar';
+import { filterWordsByCollections } from './src/domain/collections';
+import { dueReviewWords } from './src/domain/srs';
 import { localDateKey } from './src/domain/stats';
 import { DEFAULT_SETTINGS } from './src/domain/types';
 import type { AppSettings } from './src/domain/types';
@@ -67,18 +69,54 @@ function MainScreen({ navigation, route, repository }: MainScreenProps) {
     }
   }, [route.params?.tab, navigation]);
 
+  function showCollectionsAlert(title: string, message: string): void {
+    Alert.alert(title, message, [
+      { text: t('settings.cancel'), style: 'cancel' },
+      {
+        text: t('study.openCollectionsShort'),
+        onPress: () => setTab('collections'),
+      },
+    ]);
+  }
+
   function handleStart(): void {
     if (settings.selectedCollections.length === 0) {
-      Alert.alert(t('study.noCollections'), t('study.noCollectionsHint'), [
-        { text: t('settings.cancel'), style: 'cancel' },
-        {
-          text: t('study.openCollectionsShort'),
-          onPress: () => setTab('collections'),
-        },
-      ]);
+      showCollectionsAlert(t('study.noCollections'), t('study.noCollectionsHint'));
       return;
     }
-    navigation.navigate('Study');
+    void (async () => {
+      try {
+        const [allWords, session] = await Promise.all([
+          repository.getWords(),
+          repository.getRepetitionSession(),
+        ]);
+        const scoped = filterWordsByCollections(
+          allWords,
+          settings.selectedCollections,
+        );
+        const hasNew = scoped.some((word) => word.status === 'new');
+        const hasDue = dueReviewWords(scoped).length > 0;
+        const difficult = scoped.filter((word) => word.status === 'difficult');
+        const hasSession =
+          session !== null &&
+          session.wordIds.some((id) =>
+            scoped.some((word) => word.id === id && word.status === 'difficult'),
+          );
+        const canStudy =
+          hasNew ||
+          hasDue ||
+          hasSession ||
+          difficult.length >= settings.repetitionSize;
+        if (!canStudy) {
+          showCollectionsAlert(t('study.allDone'), t('study.allDoneMessage'));
+          return;
+        }
+        navigation.navigate('Study');
+      } catch (error) {
+        console.error('[App] check words before study failed', error);
+        navigation.navigate('Study');
+      }
+    })();
   }
 
   return (
@@ -181,7 +219,7 @@ function StudyScreenWrapper({ navigation, repository }: StudyScreenWrapperProps)
         selectedCollections={settings.selectedCollections}
         onExit={() => navigation.goBack()}
         onOpenCollections={() =>
-          navigation.navigate('Main', { tab: 'collections' })
+          navigation.popTo('Main', { tab: 'collections' })
         }
       />
     </View>
