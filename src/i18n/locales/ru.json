@@ -25,11 +25,13 @@
     "enhancedTitle": "Усиленная репетиция",
     "enhancedMessage": "Накопилось 5 слов, которые вы плохо запоминаете.",
     "ok": "ОК",
-    "reviewTitle": "Репетиция ({{count}})"
+    "reviewTitle": "Репетиция ({{count}})",
+    "noCollections": "Коллекции не выбраны"
   },
   "tabs": {
     "learn": "Изучение",
-    "settings": "Настройки"
+    "settings": "Настройки",
+    "collections": "Коллекции"
   },
   "app": {
     "name": "Orcabulary"
@@ -103,6 +105,31 @@
     "wordNotFound": "Слово не найдено",
     "progressSection": "Прогресс",
     "emptyLearned": "Отправляйся учить слова, чтобы встретить их здесь!",
-    "emptyLearning": "Отправляйся учить слова, чтобы они появились здесь!"
+    "emptyLearning": "Отправляйся учить слова, чтобы они появились здесь!",
+    "emptyCollection": "В этой коллекции пока нет слов"
+  },
+  "collections": {
+    "selectedCount": "Выбрано: {{selected}} из {{total}}",
+    "selectAll": "Выбрать все",
+    "clearAll": "Снять все",
+    "wordsProgress": "Изучено {{learned}} из {{total}}",
+    "groups": {
+      "abstract": "Отвлечённые понятия",
+      "body": "Тело",
+      "communication": "Общение",
+      "earth": "Природа",
+      "family": "Семья",
+      "food": "Еда и растения",
+      "home": "Дом",
+      "leisure": "Досуг",
+      "mind_body": "Жизнь и привычки",
+      "movement": "Движение",
+      "perception": "Восприятие и речь",
+      "quality": "Качества",
+      "school": "Учёба и работа",
+      "sky": "Небо и стихии",
+      "time": "Время",
+      "travel": "Путешествия"
+    }
   }
 }

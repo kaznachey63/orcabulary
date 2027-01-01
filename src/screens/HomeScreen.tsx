@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { filterWordsByCollections } from '../domain/collections';
 import { localDateKey, splitDuration } from '../domain/stats';
 import type { AppSettings, WordRecord } from '../domain/types';
 import type { LearningRepository } from '../storage/types';
@@ -81,8 +82,9 @@ export function HomeScreen({
 
   const done = cards ?? 0;
   const progress = Math.min(1, done / Math.max(1, goal));
-  const learnedCount = words.filter((word) => word.status === 'learned').length;
-  const learningCount = words.filter((word) => word.status === 'difficult').length;
+  const scopedWords = filterWordsByCollections(words, settings.selectedCollections);
+  const learnedCount = scopedWords.filter((word) => word.status === 'learned').length;
+  const learningCount = scopedWords.filter((word) => word.status === 'difficult').length;
 
   return (
     <View style={styles.container}>

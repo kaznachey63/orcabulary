@@ -35,17 +35,20 @@ describe('settings and daily stats in memory repository', () => {
     const defaults = await repo.getSettings();
     expect(defaults.repetitionSize).toBe(5);
     expect(defaults.dailyGoal).toBe(20);
+    expect(defaults.selectedCollections).toHaveLength(16);
     await repo.saveSettings({
       language: 'en',
       repetitionSize: 7,
       dailyGoal: 10,
       theme: 'dark',
+      selectedCollections: ['food', 'home'],
     });
     expect(await repo.getSettings()).toEqual({
       language: 'en',
       repetitionSize: 7,
       dailyGoal: 10,
       theme: 'dark',
+      selectedCollections: ['food', 'home'],
     });
   });
 

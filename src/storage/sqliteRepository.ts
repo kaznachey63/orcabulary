@@ -2,6 +2,7 @@ import { randomUUID } from 'expo-crypto';
 import * as SQLite from 'expo-sqlite';
 
 import { dictionary } from '../data/dictionary';
+import { normalizeSelectedCollections } from '../domain/collections';
 import { initialReviewDueAt, nextReviewAfterRemember } from '../domain/srs';
 import { DEFAULT_SETTINGS } from '../domain/types';
 import type {
@@ -330,6 +331,15 @@ export function createSqliteRepository(): LearningRepository {
       const repetitionSize = Number(map.get('repetitionSize'));
       const dailyGoal = Number(map.get('dailyGoal'));
       const theme = map.get('theme');
+      const selectedRaw = map.get('selectedCollections');
+      let selectedCollections = normalizeSelectedCollections(undefined);
+      if (selectedRaw !== undefined) {
+        try {
+          selectedCollections = normalizeSelectedCollections(JSON.parse(selectedRaw));
+        } catch {
+          selectedCollections = normalizeSelectedCollections(undefined);
+        }
+      }
 
       return {
         language:
@@ -348,6 +358,7 @@ export function createSqliteRepository(): LearningRepository {
           theme === 'system' || theme === 'light' || theme === 'dark'
             ? theme
             : DEFAULT_SETTINGS.theme,
+        selectedCollections,
       };
     },
 
@@ -358,6 +369,10 @@ export function createSqliteRepository(): LearningRepository {
         ['repetitionSize', String(settings.repetitionSize)],
         ['dailyGoal', String(settings.dailyGoal)],
         ['theme', settings.theme],
+        [
+          'selectedCollections',
+          JSON.stringify(normalizeSelectedCollections(settings.selectedCollections)),
+        ],
       ];
       await database.withTransactionAsync(async () => {
         for (const [key, value] of entries) {

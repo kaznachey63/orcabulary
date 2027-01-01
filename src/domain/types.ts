@@ -57,6 +57,28 @@ export type AppLanguage = 'ru' | 'en';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 
+/** Ключи встроенных коллекций (совпадают с `words.semantic_group`). */
+export const COLLECTION_KEYS = [
+  'abstract',
+  'body',
+  'communication',
+  'earth',
+  'family',
+  'food',
+  'home',
+  'leisure',
+  'mind_body',
+  'movement',
+  'perception',
+  'quality',
+  'school',
+  'sky',
+  'time',
+  'travel',
+] as const;
+
+export type CollectionKey = (typeof COLLECTION_KEYS)[number];
+
 /** Настройки приложения (хранятся в SQLite app_settings). */
 export interface AppSettings {
   language: AppLanguage;
@@ -66,6 +88,8 @@ export interface AppSettings {
   dailyGoal: number;
   /** Тема оформления. */
   theme: ThemeMode;
+  /** Выбранные коллекции для изучения и повторения. */
+  selectedCollections: string[];
 }
 
 export const REPETITION_SIZE_OPTIONS = [5, 7, 10] as const;
@@ -76,6 +100,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   repetitionSize: 5,
   dailyGoal: 20,
   theme: 'system',
+  selectedCollections: [...COLLECTION_KEYS],
 };
 
 export const THEME_OPTIONS: readonly ThemeMode[] = ['system', 'light', 'dark'];

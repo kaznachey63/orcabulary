@@ -20,6 +20,8 @@ import { localDateKey } from './src/domain/stats';
 import { DEFAULT_SETTINGS } from './src/domain/types';
 import type { AppSettings } from './src/domain/types';
 import { AboutScreen } from './src/screens/AboutScreen';
+import { CollectionWordsScreen } from './src/screens/CollectionWordsScreen';
+import { CollectionsScreen } from './src/screens/CollectionsScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
 import type { VocabularyMode } from './src/screens/HomeScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
@@ -39,6 +41,7 @@ type RootStackParamList = {
   Study: undefined;
   About: undefined;
   Vocabulary: { mode: VocabularyMode };
+  CollectionWords: { group: string };
   WordDetail: { wordId: string };
 };
 
@@ -53,7 +56,7 @@ function MainScreen({ navigation, repository }: MainScreenProps) {
   const { colors } = useTheme();
   const { settings, onChangeSettings } = useSettings();
   const insets = useSafeAreaInsets();
-  const [tab, setTab] = useState<MainTab>('learn');
+  const [tab, setTab] = useState<MainTab>('collections');
 
   return (
     <View style={[styles.flex, { backgroundColor: colors.background, paddingTop: insets.top }]}>
@@ -67,6 +70,14 @@ function MainScreen({ navigation, repository }: MainScreenProps) {
             onOpenVocabulary={(mode) => navigation.navigate('Vocabulary', { mode })}
           />
         </View>
+        {tab === 'collections' && (
+          <CollectionsScreen
+            repository={repository}
+            settings={settings}
+            onChangeSettings={onChangeSettings}
+            onOpenCollection={(group) => navigation.navigate('CollectionWords', { group })}
+          />
+        )}
         {tab === 'settings' && (
           <SettingsScreen
             repository={repository}
@@ -144,6 +155,7 @@ function StudyScreenWrapper({ navigation, repository }: StudyScreenWrapperProps)
         repository={repository}
         repetitionSize={settings.repetitionSize}
         dailyGoal={settings.dailyGoal}
+        selectedCollections={settings.selectedCollections}
         onExit={() => navigation.goBack()}
       />
     </View>
@@ -167,10 +179,32 @@ function VocabularyScreenWrapper({
   route,
   repository,
 }: VocabularyScreenWrapperProps) {
+  const { settings } = useSettings();
   return (
     <VocabularyScreen
       repository={repository}
       mode={route.params.mode}
+      selectedCollections={settings.selectedCollections}
+      onOpenWord={(wordId) => navigation.navigate('WordDetail', { wordId })}
+      onBack={() => navigation.goBack()}
+    />
+  );
+}
+
+interface CollectionWordsScreenWrapperProps
+  extends NativeStackScreenProps<RootStackParamList, 'CollectionWords'> {
+  repository: LearningRepository;
+}
+
+function CollectionWordsScreenWrapper({
+  navigation,
+  route,
+  repository,
+}: CollectionWordsScreenWrapperProps) {
+  return (
+    <CollectionWordsScreen
+      repository={repository}
+      group={route.params.group}
       onOpenWord={(wordId) => navigation.navigate('WordDetail', { wordId })}
       onBack={() => navigation.goBack()}
     />
@@ -256,6 +290,9 @@ function AppContent({ repository, ready, failed }: AppContentProps) {
         <Stack.Screen name="About" component={AboutScreenWrapper} />
         <Stack.Screen name="Vocabulary">
           {(props) => <VocabularyScreenWrapper {...props} repository={repository} />}
+        </Stack.Screen>
+        <Stack.Screen name="CollectionWords">
+          {(props) => <CollectionWordsScreenWrapper {...props} repository={repository} />}
         </Stack.Screen>
         <Stack.Screen name="WordDetail">
           {(props) => <WordDetailScreenWrapper {...props} repository={repository} />}

@@ -4,12 +4,12 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { GearIcon, LearnIcon } from './TabIcons';
+import { CollectionsIcon, GearIcon, LearnIcon } from './TabIcons';
 import { spacing } from '../theme';
 import type { Palette } from '../theme';
 import { useTheme } from '../themeContext';
 
-export type MainTab = 'learn' | 'settings';
+export type MainTab = 'collections' | 'learn' | 'settings';
 
 interface BottomTabBarProps {
   active: MainTab;
@@ -23,6 +23,11 @@ export function BottomTabBar({ active, onChange }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
 
   const tabs: { key: MainTab; label: string; icon: (color: string) => ReactElement }[] = [
+    {
+      key: 'collections',
+      label: t('tabs.collections'),
+      icon: (color) => <CollectionsIcon size={28} color={color} />,
+    },
     {
       key: 'learn',
       label: t('tabs.learn'),
@@ -73,7 +78,7 @@ function makeStyles(colors: Palette) {
       flexDirection: 'row',
       alignSelf: 'center',
       width: '100%',
-      maxWidth: 320,
+      maxWidth: 360,
       gap: 16,
     },
     tab: {

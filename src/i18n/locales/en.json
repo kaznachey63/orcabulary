@@ -25,11 +25,13 @@
     "enhancedTitle": "Enhanced repetition",
     "enhancedMessage": "You've collected 5 words that are hard to remember.",
     "ok": "OK",
-    "reviewTitle": "Review ({{count}})"
+    "reviewTitle": "Review ({{count}})",
+    "noCollections": "No collections selected"
   },
   "tabs": {
     "learn": "Learn",
-    "settings": "Settings"
+    "settings": "Settings",
+    "collections": "Collections"
   },
   "app": {
     "name": "Orcabulary"
@@ -103,6 +105,31 @@
     "wordNotFound": "Word not found",
     "progressSection": "Progress",
     "emptyLearned": "Go learn some words to meet them here!",
-    "emptyLearning": "Go learn some words to see them here!"
+    "emptyLearning": "Go learn some words to see them here!",
+    "emptyCollection": "No words in this collection yet"
+  },
+  "collections": {
+    "selectedCount": "Selected: {{selected}} of {{total}}",
+    "selectAll": "Select all",
+    "clearAll": "Clear all",
+    "wordsProgress": "Learned {{learned}} of {{total}}",
+    "groups": {
+      "abstract": "Abstract ideas",
+      "body": "Body",
+      "communication": "Communication",
+      "earth": "Nature",
+      "family": "Family",
+      "food": "Food & plants",
+      "home": "Home",
+      "leisure": "Leisure",
+      "mind_body": "Daily life",
+      "movement": "Movement",
+      "perception": "Perception & speech",
+      "quality": "Qualities",
+      "school": "Study & work",
+      "sky": "Sky & elements",
+      "time": "Time",
+      "travel": "Travel"
+    }
   }
 }

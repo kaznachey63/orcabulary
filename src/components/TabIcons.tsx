@@ -34,3 +34,18 @@ export function GearIcon({ size = 24, color = '#1B1B1F' }: IconProps) {
   );
 }
 
+
+/** Стопка карточек для вкладки «Коллекции». */
+export function CollectionsIcon({ size = 24, color = '#1B1B1F' }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M4 7.5l8-3.5 8 3.5-8 3.5-8-3.5zM4 12l8 3.5 8-3.5M4 16.5L12 20l8-3.5"
+        stroke={color}
+        strokeWidth={1.8}
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+    </Svg>
+  );
+}

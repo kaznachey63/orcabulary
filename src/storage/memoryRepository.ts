@@ -1,4 +1,5 @@
 import { dictionary } from '../data/dictionary';
+import { normalizeSelectedCollections } from '../domain/collections';
 import { initialReviewDueAt, nextReviewAfterRemember } from '../domain/srs';
 import { DEFAULT_SETTINGS } from '../domain/types';
 import type {
@@ -28,7 +29,10 @@ export function createMemoryRepository(
   const events: ReviewEvent[] = [];
   let eventCounter = 0;
   let session: RepetitionSession | null = null;
-  let settings: AppSettings = { ...DEFAULT_SETTINGS };
+  function cloneSettings(value: AppSettings): AppSettings {
+    return { ...value, selectedCollections: [...value.selectedCollections] };
+  }
+  let settings: AppSettings = cloneSettings(DEFAULT_SETTINGS);
   const dailyStats = new Map<string, DailyStats>();
 
   return {
@@ -148,11 +152,14 @@ export function createMemoryRepository(
     },
 
     async getSettings(): Promise<AppSettings> {
-      return { ...settings };
+      return cloneSettings(settings);
     },
 
     async saveSettings(next: AppSettings): Promise<void> {
-      settings = { ...next };
+      settings = {
+        ...next,
+        selectedCollections: normalizeSelectedCollections(next.selectedCollections),
+      };
     },
 
     async getDailyStats(date: string): Promise<DailyStats> {

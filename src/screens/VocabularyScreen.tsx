@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { BackIcon } from '../components/BackIcon';
+import { filterWordsByCollections } from '../domain/collections';
 import type { WordRecord } from '../domain/types';
 import type { VocabularyMode } from './HomeScreen';
 import type { LearningRepository } from '../storage/types';
@@ -22,6 +23,7 @@ import { useTheme } from '../themeContext';
 interface VocabularyScreenProps {
   repository: LearningRepository;
   mode: VocabularyMode;
+  selectedCollections: readonly string[];
   onOpenWord: (wordId: string) => void;
   onBack: () => void;
 }
@@ -29,6 +31,7 @@ interface VocabularyScreenProps {
 export function VocabularyScreen({
   repository,
   mode,
+  selectedCollections,
   onOpenWord,
   onBack,
 }: VocabularyScreenProps) {
@@ -58,12 +61,12 @@ export function VocabularyScreen({
 
   const modeWords = useMemo(
     () =>
-      words.filter((word) =>
+      filterWordsByCollections(words, selectedCollections).filter((word) =>
         mode === 'learned'
           ? word.status === 'learned'
           : word.status === 'difficult',
       ),
-    [words, mode],
+    [words, mode, selectedCollections],
   );
 
   const visible = useMemo(() => {

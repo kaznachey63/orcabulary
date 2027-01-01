@@ -24,6 +24,7 @@ import {
   pickNextWord,
 } from '../domain/learning';
 import { buildTranslationOptions, shuffle } from '../domain/quiz';
+import { filterWordsByCollections } from '../domain/collections';
 import { applyReviewAnswer, dueReviewWords } from '../domain/srs';
 import { localDateKey } from '../domain/stats';
 import type {
@@ -42,6 +43,8 @@ interface StudyScreenProps {
   repetitionSize: number;
   /** Дневная норма карточек. */
   dailyGoal: number;
+  /** Выбранные коллекции: слова из остальных не участвуют в изучении и повторении. */
+  selectedCollections: readonly string[];
   onExit: () => void;
 }
 
@@ -85,6 +88,7 @@ export function StudyScreen({
   repository,
   repetitionSize,
   dailyGoal,
+  selectedCollections,
   onExit,
 }: StudyScreenProps) {
   const { t } = useTranslation();
@@ -115,12 +119,20 @@ export function StudyScreen({
           repository.getRepetitionSession(),
         ]);
         if (cancelled) return;
-        setWords(loadedWords);
-        setDifficultIds(loadedDifficultIds);
-        setCurrentWord(pickNextWord(loadedWords, null));
+        const scopedWords = filterWordsByCollections(
+          loadedWords,
+          selectedCollections,
+        );
+        const scopedIds = new Set(scopedWords.map((word) => word.id));
+        const scopedDifficultIds = loadedDifficultIds.filter((id) =>
+          scopedIds.has(id),
+        );
+        setWords(scopedWords);
+        setDifficultIds(scopedDifficultIds);
+        setCurrentWord(pickNextWord(scopedWords, null));
 
         if (session) {
-          const byId = new Map(loadedWords.map((word) => [word.id, word]));
+          const byId = new Map(scopedWords.map((word) => [word.id, word]));
           const group = session.wordIds
             .map((id) => byId.get(id))
             .filter(
@@ -129,22 +141,22 @@ export function StudyScreen({
             );
           if (group.length > 0) {
             setRepetition(
-              buildRepetitionAtStage(session.stage, group, loadedWords),
+              buildRepetitionAtStage(session.stage, group, scopedWords),
             );
           } else {
             void repository.clearRepetitionSession().catch((error) => {
               console.error('[StudyScreen] clear stale session failed', error);
             });
           }
-        } else if (loadedDifficultIds.length >= repetitionSize) {
+        } else if (scopedDifficultIds.length >= repetitionSize) {
           // Сессия не сохранилась (например, приложение закрыли сразу после 5-го «Не помню»),
           // но группа уже набрана — сразу встречаем усиленную репетицию.
-          const list = difficultWords(loadedWords);
+          const list = difficultWords(scopedWords);
           if (list.length > 0) {
             const state = buildRepetitionAtStage(
               'memorize',
               shuffle(list),
-              loadedWords,
+              scopedWords,
             );
             void repository
               .saveRepetitionSession(
@@ -170,7 +182,7 @@ export function StudyScreen({
       if (wrongTimerRef.current) clearTimeout(wrongTimerRef.current);
       void Speech.stop();
     };
-  }, [repository]);
+  }, [repository, repetitionSize, selectedCollections]);
 
   useEffect(() => {
     const showSub = Keyboard.addListener('keyboardWillShow', (event) => {
@@ -620,9 +632,12 @@ export function StudyScreen({
   const displayedWord = repetitionWord ?? reviewWord ?? currentWord;
 
   if (!displayedWord) {
+    const noCollections = selectedCollections.length === 0;
     return (
       <View style={styles.centered}>
-        <Text style={styles.doneText}>{t('study.allDone')}</Text>
+        <Text style={styles.doneText}>
+          {noCollections ? t('study.noCollections') : t('study.allDone')}
+        </Text>
         <Pressable
           testID="back-home-button"
           onPress={onExit}
