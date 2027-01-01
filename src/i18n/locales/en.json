@@ -76,8 +76,6 @@
   "profile": {
     "todayGoal": "Today's goal",
     "progress": "{{done}} of {{goal}}",
-    "goalDone": "Goal reached — great job! You can rest.",
-    "goalInProgress": "Goal in progress — {{left}} left",
     "goalAlertTitle": "Well done!",
     "goalAlertMessage": "Daily goal reached, you can rest!"
   },

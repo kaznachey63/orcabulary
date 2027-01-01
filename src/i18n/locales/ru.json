@@ -76,8 +76,6 @@
   "profile": {
     "todayGoal": "Цель на сегодня",
     "progress": "{{done}} из {{goal}}",
-    "goalDone": "Цель выполнена — ты молодец! Можешь отдыхать.",
-    "goalInProgress": "Цель ещё в процессе — осталось {{left}}",
     "goalAlertTitle": "Молодец!",
     "goalAlertMessage": "Норма выполнена, можешь отдыхать!"
   },

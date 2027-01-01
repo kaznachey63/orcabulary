@@ -76,8 +76,6 @@ export function HomeScreen({
   }
 
   const done = cards ?? 0;
-  const reached = cards !== null && done >= goal;
-  const left = Math.max(0, goal - done);
   const progress = Math.min(1, done / Math.max(1, goal));
   const learnedCount = words.filter((word) => word.status === 'learned').length;
   const learningCount = words.filter((word) => word.status === 'difficult').length;
@@ -98,17 +96,6 @@ export function HomeScreen({
           <View style={styles.bar}>
             <View style={[styles.barFill, { width: `${progress * 100}%` }]} />
           </View>
-
-          <Text
-            style={[styles.message, reached && styles.messageDone]}
-            testID="profile-message"
-          >
-            {reached
-              ? t('profile.goalDone')
-              : cards === null
-                ? ''
-                : t('profile.goalInProgress', { left })}
-          </Text>
         </View>
 
         <Text style={styles.sectionLabel}>{t('vocabulary.progressSection')}</Text>
@@ -211,16 +198,6 @@ function makeStyles(colors: Palette) {
       height: '100%',
       borderRadius: 5,
       backgroundColor: colors.pink,
-    },
-    message: {
-      marginTop: spacing.md,
-      fontSize: 17,
-      color: colors.textMuted,
-      textAlign: 'center',
-    },
-    messageDone: {
-      color: colors.success,
-      fontWeight: '600',
     },
     sectionLabel: {
       marginTop: spacing.md,
