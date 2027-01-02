@@ -96,3 +96,9 @@
 - Коллекции (02.01.2027): счётчики больше не мигают при возврате на вкладку из другой вкладки/из списка слов — `CollectionsScreen` остаётся смонтированным (скрывается через `display:none`, проп `active`), данные перезагружаются только при активации вкладки, числа сохраняются.
 - Словарь (02.01.2027): ещё +25 новых слов в каждую из 16 коллекций (всего 1044 уникальных слов, 56–67 на коллекцию), у каждого 3 примера ru/en. Дублей id/key/english нет, примеры есть у всех ключей. tsc OK, 57 тестов pass.
 - Словарь (02.01.2027): ещё партия — 1465 уникальных слов (85–100 на коллекцию); удалены 25 слов-заглушек с цифрами в английском (bread2 и др.) и суффиксы `_N` в переводах; у каждого слова 3 примера ru/en; дублей нет; tsc OK, 57 тестов pass.
+
+## Сборка `.ipa` в GitHub Actions (02.01.2027)
+
+- `.github/workflows/build-ios.yml` (workflow_dispatch + теги `v*`): macos-15-intel, Node 22, Xcode 26.2 (`setup-xcode`), npm ci, патч `expo-modules-jsi` (sendability), `expo prebuild`, `pod install`, `xcodebuild archive` без подписи, упаковка `Payload` → `Orcabulary.ipa`, artifact и Release `ios-latest` (prerelease).
+- `app.json`: `ios.bundleIdentifier = com.kaznachey63.orcabulary`, `buildNumber = 1`.
+- Первая успешная сборка: run 53290928679 (19m47s), `Orcabulary.ipa` (~10.7 МБ) в Releases `ios-latest`.

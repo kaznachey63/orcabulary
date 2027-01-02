@@ -1,5 +1,32 @@
 # План: управление OpenCode + проверка iOS-приложения
 
+> ## 🔴 ТЕКУЩАЯ БЛОКИРОВКА (январь 2027): вход в SideStore на телефоне
+>
+> Вход в SideStore внутри приложения на iPhone сломан на стороне Apple (массово у всех):
+> 503 «bad response from the server» — Apple отклоняет Client-Info; 1001 — таймаут Anisette;
+> 1002 — операция прервана. Перебор Anisette-серверов в SideStore не помогает.
+>
+> **iLoader на Windows при этом логинится нормально** → ставим приложение напрямую через iLoader,
+> SideStore-логин для установки не нужен.
+>
+> ## Порядок действий (следовать строго, ничего лишнего)
+>
+> 1. ✅ GitHub Actions workflow `.github/workflows/build-ios.yml` собирает `.ipa` Orcabulary
+>    (macos-15-intel, Xcode 26.2, патч sendability в `expo-modules-jsi`; 02.01.2027 сборка прошла).
+> 2. ⏳ Скачать `Orcabulary.ipa` из GitHub Releases (тег `ios-latest`).
+> 3. iLoader (последняя версия) → **Import IPA** → выбрать `.ipa` → поставить на iPhone.
+> 4. Раз в 7 дней подпись протухает: подключить кабель → iLoader → обновить.
+>
+> Позже (когда SideStore починят): перейти на обновления через SideStore.
+>
+> ### Если нужно починить сам вход в SideStore на телефоне (отдельно, не обязательно)
+> - Установить через iLoader патченный `SideStore.ipa` из Releases `GordonFreem3n/sidestore-login-fix`
+>   (поверх текущего).
+> - Settings → User Customizations: серийник `C02000010000` в Client Configuration, Client Info под
+>   macOS 10.15.7 / Xcode 12.0 (SideSign Config JSON из README репо).
+> - On-Device Anisette — OFF; сервер SideStore (New); Auto Rotation — OFF;
+>   Reset adi.pb с галкой «Keep Headers»; перезапуск; один вход, ждать несколько минут.
+
 > ## ⚠️ АКТУАЛЬНЫЙ ПУТЬ (на 03.01.2027)
 >
 > **StosVPN уже не проблема** — старое утверждение «готового IPA нет» УСТАРЕЛО.
