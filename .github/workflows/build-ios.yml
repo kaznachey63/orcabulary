@@ -30,6 +30,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Patch ExpoModulesJSI Swift language mode for Xcode 26.3
+        run: sed -i 's/swiftLanguageModes: \[\.v6\]/swiftLanguageModes: [.v5]/' node_modules/expo-modules-jsi/apple/Package.swift
+
       - name: Prebuild iOS project
         run: npx expo prebuild --platform ios --no-install
 
