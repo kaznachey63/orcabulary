@@ -7,7 +7,9 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.kaznachey63.orcabulary",
+      "buildNumber": "1"
     },
     "android": {
       "adaptiveIcon": {
