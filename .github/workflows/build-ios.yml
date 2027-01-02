@@ -30,6 +30,26 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Patch ExpoModulesJSI sendability error for Xcode 26.2
+        run: |
+          python3 - <<'PY'
+          path = "node_modules/expo-modules-jsi/apple/Sources/ExpoModulesJSI/Runtime/Values/JavaScriptObject.swift"
+          s = open(path).read()
+          old = "    nonisolated(unsafe) let slot = buffer.baseAddress!"
+          new = (
+              old + "\n"
+              "    struct UnsafeSlotBox: @unchecked Sendable { let pointer: UnsafeMutablePointer<facebook.jsi.Value> }\n"
+              "    let slotBox = UnsafeSlotBox(pointer: slot)"
+          )
+          assert old in s, "slot declaration not found"
+          s = s.replace(old, new, 1)
+          old2 = "        try encode(JavaScriptValue.Slot(slot), runtime)"
+          new2 = "        try encode(JavaScriptValue.Slot(slotBox.pointer), runtime)"
+          assert old2 in s, "encode call not found"
+          s = s.replace(old2, new2, 1)
+          open(path, "w").write(s)
+          PY
+
       - name: Prebuild iOS project
         run: npx expo prebuild --platform ios --no-install
 
